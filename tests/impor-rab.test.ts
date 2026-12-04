@@ -118,3 +118,44 @@ test('TYPE dan DEPARTMENT wajib — keduanya yang menentukan barang mana yang di
   assert.ok(siapkanRab([baris({ department: '' })]).masalah[0]?.includes('DEPARTMENT'));
   assert.ok(siapkanRab([baris({ code: '  ' })]).masalah[0]?.includes('kode barang kosong'));
 });
+
+/* ------------------------------------------- template bulanan: realisasi & tanggal */
+import { cocokkanCabang } from '../src/lib/impor-rab-lembar';
+
+const bulanan = (o: Partial<BarisRab>): BarisRab => ({
+  sheet: 'The Hita Uluwatu', baris: 3, code: 'OPS-001', name: 'Token Listrik', type: 'OPEX',
+  department: 'Operational', coa: 'Biaya Listrik', satuan: 'Unit', harga: 501_750,
+  bulanan: [{ periode: '2026-12', jumlah: 28 }], ...o,
+});
+
+test('template bulanan membawa realisasi, tanggal rencana, dan urgensi', () => {
+  const tgl = new Date(Date.UTC(2026, 11, 5));
+  const { siap, masalah } = siapkanRab([bulanan({ realisasi: 13_000_000, tanggal: tgl, urgensi: 'Urgent' })]);
+  assert.deepEqual(masalah, []);
+  assert.equal(siap[0].realisasi, 13_000_000);
+  assert.deepEqual(siap[0].tanggal, tgl);
+  assert.equal(siap[0].urgensi, 'Urgent');
+  assert.equal(nilaiBaris(siap[0]), 28 * 501_750);
+});
+
+test('realisasi pada lembar setahun atau baris berjumlah 0 ditolak, bukan ditebak bulannya', () => {
+  const setahun = siapkanRab([bulanan({
+    realisasi: 1_000, bulanan: [{ periode: '2026-12', jumlah: 1 }, { periode: '2027-01', jumlah: 1 }],
+  })]);
+  assert.equal(setahun.siap.length, 0);
+  assert.equal(setahun.masalah.length, 1);
+  const nol = siapkanRab([bulanan({ realisasi: 1_000, bulanan: [{ periode: '2026-12', jumlah: 0 }] })]);
+  assert.equal(nol.masalah.length, 1);
+});
+
+test('nama sheet dicocokkan ke cabang lewat nama, kode, atau alias', () => {
+  const unit = [
+    { code: 'THU', name: 'The Hita Uluwatu' }, { code: 'SKR', name: 'Sri Krisna' },
+    { code: 'PLD', name: 'Play Laundry' }, { code: 'IGYT', name: 'IGYT Coffee & Eatery' },
+  ];
+  assert.equal(cocokkanCabang('The Hita Uluwatu', unit), 'THU');
+  assert.equal(cocokkanCabang('SRK', unit), 'SKR');
+  assert.equal(cocokkanCabang('Play Laundry', unit), 'PLD');
+  assert.equal(cocokkanCabang('IGYT', unit), 'IGYT');
+  assert.equal(cocokkanCabang('Gudang', unit), null);
+});

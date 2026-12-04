@@ -13,6 +13,8 @@ import { RabBaruDialog } from '@/components/budget-dialog';
 import { Badge, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
 import { CABANG_SAJA } from '@/lib/penampung-master';
 
+import { hakSaya } from '@/lib/hak-akses-server';
+
 export const dynamic = 'force-dynamic';
 
 /**
@@ -62,6 +64,7 @@ export default async function RabPage({ searchParams }: { searchParams: Promise<
   // Saringan bulan dari tabel rekap; bulan yang tidak punya RAB diabaikan.
   const mintaBulan = Array.isArray(params.bulan) ? params.bulan[0] : params.bulan;
   const bulanDipilih = mintaBulan && rekap.bulan.includes(mintaBulan) ? mintaBulan : null;
+  const bolehImpor = (await hakSaya()).has('rab.impor');
   const daftar = urutkanRabTerdekat(
     bulanDipilih ? semua.filter((r) => r.period === bulanDipilih) : semua,
     kini,
@@ -73,7 +76,12 @@ export default async function RabPage({ searchParams }: { searchParams: Promise<
       <PageHeader
         title="Input RAB"
         description="Rencana Anggaran Biaya per bulan. Satu RAB dimiliki satu cabang, atau satu kelompok cabang untuk biaya yang ditanggung bersama. RAB Purchasing disusun per barang; Umum, HR, dan jenis lain per akun."
-        action={<RabBaruDialog scopes={scopes} jenis={jenis} defaultPeriod={currentPeriod()} />}
+        action={
+          <div className="flex flex-wrap gap-2">
+            {bolehImpor && <Link href="/rab/impor" className="btn-secondary">Impor dari Excel</Link>}
+            <RabBaruDialog scopes={scopes} jenis={jenis} defaultPeriod={currentPeriod()} />
+          </div>
+        }
       />
 
       {rekap.bulan.length > 0 && (

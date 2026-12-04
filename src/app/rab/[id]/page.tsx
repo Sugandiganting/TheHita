@@ -78,6 +78,11 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
         .map((b) => ({ id: b.id, nama: namaJenis(jenis, b.kind) }));
 
   const disahkan = rab.status === 'ACTIVE';
+  // Kolom realisasi tampil setelah disahkan, atau lebih awal bila realisasinya
+  // sudah ada — mis. dari impor Excel. Mencatatnya tetap baru setelah disahkan.
+  const tampilRealisasi = disahkan
+    || rab.barang.some((b) => b.realisasi.nilai !== null)
+    || lines.some((l) => l.real.nilai !== null);
   // Tanggal bawaan realisasi: hari ini bila RAB-nya bulan berjalan, selain itu
   // tanggal 1 bulan RAB-nya — supaya realisasi bulan lalu tidak tanpa sengaja
   // tercatat di bulan ini.
@@ -227,8 +232,8 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                       {/* Kolom realisasi hanya ada artinya setelah rencananya
                           berhenti bergerak, jadi ia baru muncul begitu RAB
                           disahkan. Sebelum itu tidak ada yang bisa dibandingkan. */}
-                      {disahkan && <th className="th num">Realisasi dilaporkan</th>}
-                      {disahkan && <th className="th num">Hemat</th>}
+                      {tampilRealisasi && <th className="th num">Realisasi dilaporkan</th>}
+                      {tampilRealisasi && <th className="th num">Hemat</th>}
                       <th className="th num">Aksi</th>
                     </tr>
                   </thead>
@@ -256,7 +261,7 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                             ? formatDate(b.rencanaTanggal)
                             : <span className="text-xs text-slate-400">belum ditentukan</span>}
                         </td>
-                        {disahkan && (
+                        {tampilRealisasi && (
                           <td className="td num">
                             {b.realisasi.nilai === null ? (
                               <span className="text-xs text-slate-400">belum</span>
@@ -272,7 +277,7 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                             )}
                           </td>
                         )}
-                        {disahkan && (
+                        {tampilRealisasi && (
                           <td className="td num">
                             {hematBaris(b) === null ? (
                               <span className="text-xs text-slate-400">—</span>
@@ -326,12 +331,12 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                         {formatRupiah(rab.barang.reduce((s, b) => s + b.anggaran, 0))}
                       </td>
                       <td className="td">—</td>
-                      {disahkan && (
+                      {tampilRealisasi && (
                         <td className="td num">
                           {formatRupiah(rab.barang.reduce((s, b) => s + (b.realisasi.nilai ?? 0), 0))}
                         </td>
                       )}
-                      {disahkan && (
+                      {tampilRealisasi && (
                         <td className="td num">
                           {formatRupiah(rab.barang.reduce((s, b) => s + (hematBaris(b) ?? 0), 0))}
                         </td>
@@ -367,8 +372,8 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                       <th className="th">Rencana belanja</th>
                       {/* Sama seperti tabel barang: realisasi baru bisa dicatat
                           setelah rencananya berhenti bergerak. */}
-                      {disahkan && <th className="th num">Realisasi dilaporkan</th>}
-                      {disahkan && <th className="th num">Hemat</th>}
+                      {tampilRealisasi && <th className="th num">Realisasi dilaporkan</th>}
+                      {tampilRealisasi && <th className="th num">Hemat</th>}
                       <th className="th num">Aksi</th>
                     </tr>
                   </thead>
@@ -393,7 +398,7 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                               ? formatDate(l.planDate)
                               : <span className="text-xs text-slate-400">belum ditentukan</span>}
                           </td>
-                          {disahkan && (
+                          {tampilRealisasi && (
                             <td className="td num">
                               {l.real.nilai === null ? (
                                 <span className="text-xs text-slate-400">belum dilaporkan</span>
@@ -408,7 +413,7 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                               )}
                             </td>
                           )}
-                          {disahkan && (
+                          {tampilRealisasi && (
                             <td className="td num">
                               {hemat === null ? (
                                 <span className="text-xs text-slate-400">—</span>
@@ -461,12 +466,12 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
                       <td className="td">Total</td>
                       <td className="td num">{formatRupiah(lines.reduce((t, l) => t + l.amount, 0))}</td>
                       <td className="td">—</td>
-                      {disahkan && (
+                      {tampilRealisasi && (
                         <td className="td num">
                           {formatRupiah(lines.reduce((t, l) => t + (l.real.nilai ?? 0), 0))}
                         </td>
                       )}
-                      {disahkan && (
+                      {tampilRealisasi && (
                         <td className="td num">
                           {(() => {
                             const hemat = lines.reduce((t, l) => t + (hematTagihan(l) ?? 0), 0);

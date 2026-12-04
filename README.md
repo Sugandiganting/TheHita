@@ -372,6 +372,18 @@ beroperasi. Jadwal inilah yang disuntikkan ke proyeksi arus kas.
 Rencana Anggaran Biaya bulanan, dipisah menjadi dua menu: **Input RAB** untuk menyusun
 anggaran, **Laporan RAB** untuk melihat anggaran, realisasi, dan sisanya.
 
+**Impor dari Excel** (tombol di Input RAB, hak *Impor RAB dari Excel* di User Level)
+memasukkan RAB Purchasing dari template bulanan: satu sheet per cabang (nama sheet = nama
+atau kode cabang; "SRK" dibaca SKR), kolom bulan seperti "Des 2026", dan bila ada **TOTAL
+REALISASI**, **EXECUTION DATE** (tanggal rencana), serta **URGENSI**. Barang dicocokkan
+dengan master barang lewat kode dan departemen; akunnya mengikuti master barang dan tidak
+ada barang baru yang dibuat. Baris tanpa HARGA (listrik pascabayar) dibaca sebagai rupiah
+langsung. *Periksa dulu* menampilkan ringkasan per cabang dan semua masalah tanpa menulis
+apa pun; *Impor* menyimpan semuanya sebagai **draf** dalam satu transaksi. RAB draf yang
+sudah ada diganti isinya bila *Timpa* dicentang; RAB yang sudah disahkan tidak pernah
+disentuh. Realisasi tercatat sebagai pembayaran pada tanggal rencananya, tampil di RAB draf
+untuk dibaca, dan baru ikut Rencana Kas setelah RAB-nya disahkan.
+
 Tiap RAB punya **jenis**: Purchasing (disusun per barang), Umum, dan jenis yang
 ditambahkan sendiri di **Master Data › Jenis RAB** seperti HR atau Management (per akun).
 Satu cabang boleh punya satu RAB tiap jenis dalam sebulan. Seluruh baris RAB yang

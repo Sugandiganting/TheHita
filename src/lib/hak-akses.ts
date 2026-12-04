@@ -27,6 +27,11 @@ const HAK_PROYEK = [
   { kode: 'proyek.realisasi', sub: 'Realisasi', label: 'Catat realisasi', keterangan: 'Mencatat pembayaran item dan menandai pembelanjaan selesai.' },
 ] as const;
 
+/** Hak menu RAB. Menyusun dan mengubah RAB belum dibatasi; yang ini dulu. */
+const HAK_RAB = [
+  { kode: 'rab.impor', sub: 'Impor', label: 'Impor RAB dari Excel', keterangan: 'Mengimpor RAB Purchasing beserta realisasinya dari template Excel, sebagai draf.' },
+] as const;
+
 /**
  * Menu di Master Data. Setiap menu punya empat hak: lihat, tambah, ubah,
  * hapus. Menambah menu master cukup dengan satu baris di sini.
@@ -48,7 +53,10 @@ export const AKSI_MASTER = ['lihat', 'tambah', 'ubah', 'hapus'] as const;
 export type AksiMaster = (typeof AKSI_MASTER)[number];
 export const LABEL_AKSI_MASTER: Record<AksiMaster, string> = { lihat: 'Lihat', tambah: 'Tambah', ubah: 'Ubah', hapus: 'Hapus' };
 
-export type KodeHak = (typeof HAK_PROYEK)[number]['kode'] | `master.${MenuMaster}.${AksiMaster}`;
+export type KodeHak =
+  | (typeof HAK_PROYEK)[number]['kode']
+  | (typeof HAK_RAB)[number]['kode']
+  | `master.${MenuMaster}.${AksiMaster}`;
 
 export type HakKatalog = {
   kode: KodeHak;
@@ -62,6 +70,7 @@ export type HakKatalog = {
 
 export const KATALOG_HAK: { modul: string; hak: HakKatalog[] }[] = [
   { modul: 'Proyek', hak: [...HAK_PROYEK] },
+  { modul: 'RAB', hak: [...HAK_RAB] },
   {
     modul: 'Master Data',
     hak: MENU_MASTER.flatMap((m) => AKSI_MASTER.map((a): HakKatalog => ({

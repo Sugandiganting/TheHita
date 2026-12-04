@@ -67,6 +67,11 @@ export type BarisRab = {
   harga: number | null;
   /** Jumlah tiap bulan, searah dengan kolom bulan di lembarnya. */
   bulanan: { periode: string; jumlah: number }[];
+  /** TOTAL REALISASI — hanya template bulanan (satu kolom bulan). */
+  realisasi?: number | null;
+  /** EXECUTION DATE: tanggal rencana belanjanya. */
+  tanggal?: Date | null;
+  urgensi?: string | null;
 };
 
 /** Satu baris RAB yang siap disimpan: satu barang, satu bulan, satu cabang. */
@@ -83,6 +88,11 @@ export type BarisSiap = {
   unitPrice: number;
   /** Isi bila barisnya memakai rupiah langsung, bukan jumlah kali harga. */
   catatan: string | null;
+  /** Realisasi yang sudah dibayar menurut lembarnya; 0 bila belum. */
+  realisasi: number;
+  /** Tanggal rencana belanja; null bila lembarnya tidak menyebut. */
+  tanggal: Date | null;
+  urgensi: string | null;
 };
 
 export type HasilRab = {
@@ -157,7 +167,17 @@ export function siapkanRab(baris: BarisRab[]): HasilRab {
 
     const total = b.bulanan.reduce((s, x) => s + x.jumlah, 0);
     if (total === 0) {
+      if ((b.realisasi ?? 0) > 0) {
+        masalah.push(`${b.sheet} baris ${b.baris} (${code}): ada realisasi tetapi jumlah anggarannya 0.`);
+      }
       kosong.push(b);
+      continue;
+    }
+    // Realisasi dan tanggal hanya bisa ditempelkan bila lembarnya satu bulan;
+    // lembar setahun tidak menyebut bulan mana yang direalisasikan.
+    const satuBulan = b.bulanan.length === 1;
+    if (!satuBulan && (b.realisasi ?? 0) > 0) {
+      masalah.push(`${b.sheet} baris ${b.baris} (${code}): realisasi hanya bisa diimpor dari lembar satu bulan.`);
       continue;
     }
 
@@ -181,6 +201,9 @@ export function siapkanRab(baris: BarisRab[]): HasilRab {
         catatan: langsung
           ? `Tagihan ${b.satuan || 'bulanan'}; di lembar RAB nilainya langsung rupiah, bukan jumlah kali harga satuan.`
           : null,
+        realisasi: satuBulan ? Math.max(0, b.realisasi ?? 0) : 0,
+        tanggal: satuBulan ? (b.tanggal ?? null) : null,
+        urgensi: b.urgensi?.trim() || null,
       });
     }
   }

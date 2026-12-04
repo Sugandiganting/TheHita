@@ -16,127 +16,13 @@
  */
 
 import { PrismaClient } from '@prisma/client';
-import { C, bukaWorkbook, rupiah, teks, type Sheet } from './lib-workbook';
-import { cocokkanAkun, type AkunRingkas } from '../src/lib/impor-barang';
+import { C, bukaWorkbook, rupiah } from './lib-workbook';
+import { nilaiBaris, siapkanRab, type BarisSiap } from '../src/lib/impor-rab';
 import {
-  nilaiBaris, periodeDariJudul, siapkanRab,
-  type BarisRab, type BarisSiap, type KolomBulan,
-} from '../src/lib/impor-rab';
+  BUKAN_CABANG, bacaLembar, cariBarang, cocokkanCabang, type ItemRingkas,
+} from '../src/lib/impor-rab-lembar';
 
 const prisma = new PrismaClient();
-
-/** Sheet yang bukan RAB cabang. */
-const BUKAN_CABANG = /^summary/i;
-
-const JUDUL = {
-  code: ['code', 'kode', 'kode item'],
-  name: ['nama barang', 'nama item', 'nama'],
-  satuan: ['satuan'],
-  harga: ['harga'],
-  type: ['type', 'tipe'],
-  department: ['department', 'departemen'],
-  coa: ['coa', 'akun'],
-} as const;
-
-type Kolom = { [K in keyof typeof JUDUL]: number };
-
-/**
- * Nomor kolom tiap bidang beserta kolom-kolom bulannya.
- *
- * Judul yang sama muncul dua kali di baris yang sama: sekali untuk kolom
- * datanya, sekali lagi di blok rekapitulasi di sebelah kanan lembar. Yang
- * dipakai selalu yang PERTAMA — blok kanan itu ringkasan per COA, bukan data
- * per baris, dan membacanya akan memberi nilai yang tidak ada hubungannya
- * dengan barang di baris itu.
- */
-function cariKolom(ws: Sheet): { kolom: Kolom; bulan: KolomBulan[]; barisJudul: number } {
-  for (let r = 1; r <= Math.min(ws.rowCount, 10); r += 1) {
-    if (teks(ws.getCell(r, 1).value).trim().toUpperCase() !== 'CODE') continue;
-
-    const judul = new Map<string, number>();
-    const bulan: KolomBulan[] = [];
-    for (let c = 1; c <= ws.columnCount; c += 1) {
-      const mentah = ws.getCell(r, c).value;
-      const periode = periodeDariJudul(mentah);
-      if (periode) {
-        bulan.push({ kolom: c, periode });
-        continue;
-      }
-      const t = teks(mentah).trim().toLowerCase();
-      if (t && !judul.has(t)) judul.set(t, c);
-    }
-    const temu = (pilihan: readonly string[]) => {
-      for (const p of pilihan) {
-        const c = judul.get(p);
-        if (c) return c;
-      }
-      return 0;
-    };
-    const kolom = {
-      code: temu(JUDUL.code), name: temu(JUDUL.name), satuan: temu(JUDUL.satuan),
-      harga: temu(JUDUL.harga), type: temu(JUDUL.type),
-      department: temu(JUDUL.department), coa: temu(JUDUL.coa),
-    };
-    const kurang = (Object.keys(kolom) as (keyof Kolom)[]).filter((k) => kolom[k] === 0);
-    if (kurang.length > 0) {
-      throw new Error(
-        `Lembar "${ws.name}": kolom ${kurang.join(', ')} tidak ada di baris judulnya (baris ${r}).`,
-      );
-    }
-    if (bulan.length === 0) {
-      throw new Error(`Lembar "${ws.name}": tidak ada satu pun kolom bulan di baris judul ${r}.`);
-    }
-    return { kolom, bulan, barisJudul: r };
-  }
-  throw new Error(`Lembar "${ws.name}": baris judul (yang kolom A-nya "CODE") tidak ketemu.`);
-}
-
-const angka = (v: unknown): number | null => {
-  if (typeof v === 'number') return v;
-  if (v && typeof v === 'object' && typeof (v as { result?: unknown }).result === 'number') {
-    return (v as { result: number }).result;
-  }
-  return null;
-};
-
-function bacaLembar(ws: Sheet): BarisRab[] {
-  const { kolom, bulan, barisJudul } = cariKolom(ws);
-  const hasil: BarisRab[] = [];
-  for (let r = barisJudul + 1; r <= ws.rowCount; r += 1) {
-    const ambil = (c: number) => teks(ws.getCell(r, c).value).trim();
-    const code = ambil(kolom.code);
-    // Baris kosong dan baris jumlah bukan barang; itu bagian tata letak
-    // lembarnya, bukan data yang hilang.
-    if (!code || /^(total|grand|sub)/i.test(code)) continue;
-    hasil.push({
-      sheet: ws.name,
-      baris: r,
-      code,
-      name: ambil(kolom.name),
-      type: ambil(kolom.type),
-      department: ambil(kolom.department),
-      coa: ambil(kolom.coa),
-      satuan: ambil(kolom.satuan),
-      harga: angka(ws.getCell(r, kolom.harga).value),
-      bulanan: bulan.map((b) => ({
-        periode: b.periode,
-        jumlah: angka(ws.getCell(r, b.kolom).value) ?? 0,
-      })),
-    });
-  }
-  return hasil;
-}
-
-/* ------------------------------------------------------------------ cabang */
-
-/** Nama sheet yang tidak sama persis dengan nama cabangnya di aplikasi. */
-const ALIAS_CABANG: Record<string, string> = {
-  srk: 'SKR',
-  'sri krisna': 'SKR',
-  'play laundry': 'PLD',
-  laundry: 'PLD',
-  igyt: 'IGYT',
-};
 
 async function petaCabang(sheet: string[]): Promise<Map<string, string>> {
   const unit = await prisma.businessUnit.findMany({
@@ -146,10 +32,8 @@ async function petaCabang(sheet: string[]): Promise<Map<string, string>> {
   const peta = new Map<string, string>();
   const belum: string[] = [];
   for (const s of sheet) {
-    const k = s.trim().toLowerCase();
-    const hit = unit.find((u) => u.name.toLowerCase() === k || u.code.toLowerCase() === k)
-      ?? unit.find((u) => u.code === ALIAS_CABANG[k]);
-    if (hit) peta.set(s, hit.code);
+    const kode = cocokkanCabang(s, unit);
+    if (kode) peta.set(s, kode);
     else belum.push(s);
   }
   if (belum.length > 0) {
@@ -159,66 +43,6 @@ async function petaCabang(sheet: string[]): Promise<Map<string, string>> {
     );
   }
   return peta;
-}
-
-/* ------------------------------------------------------------------- barang */
-
-type ItemRingkas = {
-  id: string; code: string; name: string;
-  kategori: string; departemen: string; accountId: string; accountCode: string; accountName: string;
-};
-
-/**
- * Mencari barang yang dimaksud satu baris RAB.
- *
- * Dua lapis. Pertama kategori + departemen + kode, persis seperti barangnya
- * didaftarkan. Kalau tidak ketemu, kodenya dicari sendirian lalu disaring
- * dengan AKUN dari kolom COA — karena akunlah yang sebenarnya membedakan dua
- * barang berkode sama, dan departemen di lembar anggaran menyebut siapa yang
- * membeli, yang tidak selalu sama dengan departemen tempat barangnya terdaftar.
- *
- * Kalau penyaringan itu menyisakan lebih dari satu, impornya berhenti. Memilih
- * salah satu berarti menebak akun sebuah pengeluaran.
- */
-function cariBarang(
-  b: BarisSiap,
-  perKunci: Map<string, ItemRingkas>,
-  perKode: Map<string, ItemRingkas[]>,
-  akun: AkunRingkas[],
-): { ok: true; item: ItemRingkas; lewatAkun: boolean } | { ok: false; sebab: string } {
-  const persis = perKunci.get(`${b.type}|${b.department.toLowerCase()}|${b.code}`);
-  if (persis) return { ok: true, item: persis, lewatAkun: false };
-
-  const sekode = perKode.get(b.code) ?? [];
-  if (sekode.length === 0) {
-    return { ok: false, sebab: `${b.code} "${b.name}" belum ada di master barang sama sekali.` };
-  }
-
-  const hasil = cocokkanAkun(b.coa, akun);
-  if (!hasil.ok) {
-    return {
-      ok: false,
-      sebab: `${b.code} tidak terdaftar di ${b.type}/${b.department}, dan akun "${b.coa}" di `
-        + 'lembarnya tidak dikenali bagan akun, jadi tidak ada cara memastikan barang mana yang '
-        + `dimaksud. Terdaftar di: ${sekode.map((i) => `${i.kategori}/${i.departemen}`).join(', ')}.`,
-    };
-  }
-  const cocok = sekode.filter((i) => i.accountId === hasil.akun.id);
-  if (cocok.length === 1) return { ok: true, item: cocok[0], lewatAkun: true };
-  if (cocok.length === 0) {
-    return {
-      ok: false,
-      sebab: `${b.code} "${b.name}" di lembar masuk ${b.type}/${b.department} dengan akun `
-        + `${hasil.akun.code} ${hasil.akun.name}, tetapi tidak ada barang berkode itu yang `
-        + `akunnya sama. Yang ada: ${sekode.map((i) => `${i.kategori}/${i.departemen} → ${i.accountCode}`).join(', ')}.`,
-    };
-  }
-  return {
-    ok: false,
-    sebab: `${b.code} "${b.name}" cocok dengan ${cocok.length} barang sekaligus `
-      + `(${cocok.map((i) => `${i.kategori}/${i.departemen}`).join(', ')}). Sebutkan departemennya `
-      + 'di lembar RAB supaya tidak perlu ditebak.',
-  };
 }
 
 /* -------------------------------------------------------------------- utama */
@@ -391,7 +215,7 @@ async function utama() {
   for (const b of siap) {
     const budgetId = idBudget.get(`${cabang.get(b.sheet)}|${b.periode}`)!;
     const itemId = terpasang.get(b)!.id;
-    const data = { quantity: b.quantity, unitPrice: b.unitPrice, notes: b.catatan };
+    const data = { quantity: b.quantity, unitPrice: b.unitPrice, notes: b.catatan, planDate: b.tanggal };
     const ada = await prisma.budgetItemLine.findUnique({
       where: { budgetId_itemId: { budgetId, itemId } },
       select: { id: true },
