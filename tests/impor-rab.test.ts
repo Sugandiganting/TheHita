@@ -122,7 +122,7 @@ test('TYPE dan DEPARTMENT wajib — keduanya yang menentukan barang mana yang di
 /* ------------------------------------------- template bulanan: realisasi & tanggal */
 import { cocokkanCabang } from '../src/lib/impor-rab-lembar';
 
-const bulanan = (o: Partial<BarisRab>): BarisRab => ({
+const barisBulanan = (o: Partial<BarisRab>): BarisRab => ({
   sheet: 'The Hita Uluwatu', baris: 3, code: 'OPS-001', name: 'Token Listrik', type: 'OPEX',
   department: 'Operational', coa: 'Biaya Listrik', satuan: 'Unit', harga: 501_750,
   bulanan: [{ periode: '2026-12', jumlah: 28 }], ...o,
@@ -130,7 +130,7 @@ const bulanan = (o: Partial<BarisRab>): BarisRab => ({
 
 test('template bulanan membawa realisasi, tanggal rencana, dan urgensi', () => {
   const tgl = new Date(Date.UTC(2026, 11, 5));
-  const { siap, masalah } = siapkanRab([bulanan({ realisasi: 13_000_000, tanggal: tgl, urgensi: 'Urgent' })]);
+  const { siap, masalah } = siapkanRab([barisBulanan({ realisasi: 13_000_000, tanggal: tgl, urgensi: 'Urgent' })]);
   assert.deepEqual(masalah, []);
   assert.equal(siap[0].realisasi, 13_000_000);
   assert.deepEqual(siap[0].tanggal, tgl);
@@ -139,12 +139,12 @@ test('template bulanan membawa realisasi, tanggal rencana, dan urgensi', () => {
 });
 
 test('realisasi pada lembar setahun atau baris berjumlah 0 ditolak, bukan ditebak bulannya', () => {
-  const setahun = siapkanRab([bulanan({
+  const setahun = siapkanRab([barisBulanan({
     realisasi: 1_000, bulanan: [{ periode: '2026-12', jumlah: 1 }, { periode: '2027-01', jumlah: 1 }],
   })]);
   assert.equal(setahun.siap.length, 0);
   assert.equal(setahun.masalah.length, 1);
-  const nol = siapkanRab([bulanan({ realisasi: 1_000, bulanan: [{ periode: '2026-12', jumlah: 0 }] })]);
+  const nol = siapkanRab([barisBulanan({ realisasi: 1_000, bulanan: [{ periode: '2026-12', jumlah: 0 }] })]);
   assert.equal(nol.masalah.length, 1);
 });
 
