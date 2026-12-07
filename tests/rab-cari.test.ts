@@ -48,7 +48,9 @@ test('kata kunci yang cocok dengan pemilik berlaku untuk seluruh barisnya', () =
 });
 
 test('penyaring RAB: jenis, pemilik, status, rentang bulan', () => {
-  assert.deepEqual(saring({ jenis: 'HR' }).rab.map((x) => x.rab.id), ['a', 'b']);
+  assert.deepEqual(saring({ jenis: ['HR'] }).rab.map((x) => x.rab.id), ['a', 'b']);
+  assert.deepEqual(saring({ jenis: ['HR', 'Purchasing'] }).rab.map((x) => x.rab.id), ['a', 'b', 'c']);
+  assert.deepEqual(saring({ jenis: ['Purchasing'] }).rab.map((x) => x.rab.id), ['c']);
   assert.deepEqual(saring({ pemilik: 'THU' }).rab.map((x) => x.rab.id), ['a', 'c']);
   assert.deepEqual(saring({ statusRab: 'ACTIVE' }).rab.map((x) => x.rab.id), ['a']);
   assert.deepEqual(saring({ bulanDari: '2026-12', bulanSampai: '2026-12' }).rab.map((x) => x.rab.id), ['a', 'b']);

@@ -7,6 +7,7 @@ import {
   SARINGAN_RAB_KOSONG, saringRab, type BarisRabCari, type RabCari, type SaringanRab,
 } from '@/lib/rab-cari';
 import { Badge, EmptyState } from './ui';
+import { PilihBanyak } from './pilih-banyak';
 
 export type RabTampil = RabCari & {
   bersama: boolean;
@@ -65,10 +66,7 @@ export function DaftarRab({
         </div>
         <div>
           <label className="label" htmlFor="rc-jenis">Jenis RAB</label>
-          <select id="rc-jenis" className="input" value={f.jenis} onChange={(e) => ubah({ jenis: e.target.value })}>
-            <option value="">Semua jenis</option>
-            {jenis.map((j) => <option key={j} value={j}>{j}</option>)}
-          </select>
+          <PilihBanyak id="rc-jenis" pilihan={jenis} nilai={f.jenis} onChange={(v) => ubah({ jenis: v })} semuaLabel="Semua jenis" />
         </div>
         <div>
           <label className="label" htmlFor="rc-pemilik">Pemilik</label>

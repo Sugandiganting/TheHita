@@ -46,8 +46,8 @@ export type RabCari = {
 
 export type SaringanRab = {
   cari: string;
-  /** Nama jenis; kosong = semua. */
-  jenis: string;
+  /** Nama-nama jenis yang dipilih; kosong = semua. */
+  jenis: string[];
   /** Kode pemilik (THU, THL+SKR, …); kosong = semua. */
   pemilik: string;
   statusRab: 'SEMUA' | 'DRAFT' | 'ACTIVE';
@@ -62,7 +62,7 @@ export type SaringanRab = {
 };
 
 export const SARINGAN_RAB_KOSONG: SaringanRab = {
-  cari: '', jenis: '', pemilik: '', statusRab: 'SEMUA', statusRealisasi: 'SEMUA',
+  cari: '', jenis: [], pemilik: '', statusRab: 'SEMUA', statusRealisasi: 'SEMUA',
   bulanDari: '', bulanSampai: '', dasarTanggal: 'RENCANA', tanggalDari: '', tanggalSampai: '',
 };
 
@@ -103,7 +103,7 @@ export function saringRab(daftar: readonly RabCari[], semuaBaris: readonly Baris
 
   const hasil: HasilSaringRab = { rab: [], baris: [], perBaris, total: { anggaran: 0, realisasi: 0, jumlahRab: 0, jumlahBaris: 0 } };
   for (const r of daftar) {
-    if (f.jenis && r.jenis !== f.jenis) continue;
+    if (f.jenis.length > 0 && !f.jenis.includes(r.jenis)) continue;
     if (f.pemilik && r.scope !== f.pemilik) continue;
     if (f.statusRab !== 'SEMUA' && r.status !== f.statusRab) continue;
     if (f.bulanDari && r.period < f.bulanDari) continue;

@@ -9,6 +9,7 @@ import {
 } from '@/lib/belanja-bulan';
 import { CommitmentRow } from './rencana-kas-form';
 import { Badge, Card, SectionTitle } from './ui';
+import { PilihBanyak } from './pilih-banyak';
 
 const NADA_SUMBER: Record<SumberBelanja, string> = {
   RAB: 'brand',
@@ -71,10 +72,7 @@ export function BelanjaBulanPanel({
           </div>
           <div>
             <label className="label" htmlFor="bb-jenis">Jenis</label>
-            <select id="bb-jenis" className="input" value={f.jenis} onChange={(e) => ubah({ jenis: e.target.value })}>
-              <option value="">Semua jenis</option>
-              {daftarJenis.map((j) => <option key={j} value={j}>{j}</option>)}
-            </select>
+            <PilihBanyak id="bb-jenis" pilihan={daftarJenis} nilai={f.jenis} onChange={(v) => ubah({ jenis: v })} semuaLabel="Semua jenis" />
           </div>
           <div>
             <label className="label" htmlFor="bb-status">Status realisasi</label>

@@ -321,8 +321,8 @@ export function rekapBelanja(items: readonly ItemBelanja[]): RekapBelanja {
 export type SaringanBelanja = {
   /** Potongan nama item atau asalnya. */
   cari: string;
-  /** Nama jenis (HR, Purchasing, Proyek…); kosong = semua. */
-  jenis: string;
+  /** Nama-nama jenis yang dipilih (HR, Purchasing, Proyek…); kosong = semua. */
+  jenis: string[];
   /** SUDAH = sebagian atau selesai. */
   status: 'SEMUA' | 'BELUM' | 'SUDAH' | 'SEBAGIAN' | 'SELESAI';
   /** Tanggal yang disaring: realisasi (pembayaran terakhir) atau rencana. */
@@ -332,7 +332,7 @@ export type SaringanBelanja = {
   sampai: string;
 };
 
-export const SARINGAN_KOSONG: SaringanBelanja = { cari: '', jenis: '', status: 'SEMUA', dasar: 'REALISASI', dari: '', sampai: '' };
+export const SARINGAN_KOSONG: SaringanBelanja = { cari: '', jenis: [], status: 'SEMUA', dasar: 'REALISASI', dari: '', sampai: '' };
 
 const keHari = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -345,7 +345,7 @@ export function saringBelanja(items: readonly ItemBelanja[], f: SaringanBelanja)
   const cari = f.cari.trim().toLowerCase();
   return items.filter((i) => {
     if (cari && !`${i.label} ${i.asal}`.toLowerCase().includes(cari)) return false;
-    if (f.jenis && i.jenis !== f.jenis) return false;
+    if (f.jenis.length > 0 && !f.jenis.includes(i.jenis)) return false;
     if (f.status === 'BELUM' && i.status !== 'BELUM') return false;
     if (f.status === 'SUDAH' && i.status === 'BELUM') return false;
     if (f.status === 'SEBAGIAN' && i.status !== 'SEBAGIAN') return false;

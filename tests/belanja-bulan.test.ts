@@ -120,7 +120,8 @@ test('penyaring belanja: jenis, status, rentang tanggal realisasi atau rencana',
   const kunci = (f: Partial<typeof SARINGAN_KOSONG>) => saringBelanja(semua, { ...SARINGAN_KOSONG, ...f }).map((i) => i.label);
 
   assert.deepEqual(jenisTersedia(semua), ['HR', 'Purchasing', 'Komitmen']);
-  assert.deepEqual(kunci({ jenis: 'Purchasing' }), ['Sabun', 'Listrik']);
+  assert.deepEqual(kunci({ jenis: ['Purchasing'] }), ['Sabun', 'Listrik']);
+  assert.deepEqual(kunci({ jenis: ['HR', 'Komitmen'] }), ['Gaji', 'Cicilan']);
   assert.deepEqual(kunci({ status: 'BELUM' }), ['Sabun', 'Cicilan']);
   assert.deepEqual(kunci({ status: 'SUDAH' }), ['Gaji', 'Listrik']);
   assert.deepEqual(kunci({ status: 'SELESAI' }), ['Gaji']);

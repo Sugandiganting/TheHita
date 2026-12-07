@@ -372,7 +372,7 @@ beroperasi. Jadwal inilah yang disuntikkan ke proyeksi arus kas.
 Rencana Anggaran Biaya bulanan, dipisah menjadi dua menu: **Input RAB** untuk menyusun
 anggaran, **Laporan RAB** untuk melihat anggaran, realisasi, dan sisanya.
 
-**Daftar RAB bisa disaring** dua tingkat: RAB-nya (jenis, pemilik, status draf/disahkan,
+**Daftar RAB bisa disaring** dua tingkat: RAB-nya (jenis — boleh lebih dari satu, pemilik, status draf/disahkan,
 rentang bulan) dan baris rinciannya (kata kunci barang/akun/catatan seperti "STAAH" atau
 "Gaji", status realisasi, rentang tanggal rencana atau realisasi). Bila penyaring baris
 aktif, total tiap RAB dan total keseluruhan dihitung dari baris yang cocok saja, dan
@@ -412,8 +412,8 @@ cabang), item proyek Approved, komitmen, kewajiban terjadwal, dan cicilan rencan
 Aturannya satu: yang belum selesai dihitung sisanya, yang selesai hanya realisasinya, dan
 pembayaran sebelum atau pada tanggal posisi kas sudah ada di saldo. Realisasinya dicatat
 di menu asalnya (RAB, Proyek, atau tanda dibayar komitmen di panel itu).
-Panel itu bisa disaring menurut nama, **jenis** (HR, Purchasing, Management, Proyek,
-Komitmen, …), **status realisasi** (belum, sudah, sebagian, selesai), dan **rentang tanggal**
+Panel itu bisa disaring menurut nama, **jenis** — boleh lebih dari satu (HR, Purchasing,
+Management, Proyek, Komitmen, …), **status realisasi** (belum, sudah, sebagian, selesai), dan **rentang tanggal**
 — tanggal realisasi (pembayaran terakhir) atau tanggal rencana. Total di bawah tabel
 mengikuti hasil saringan. Untuk bulan-bulan sebelumnya, pilih bulannya di kepala halaman.
 
