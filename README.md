@@ -372,6 +372,12 @@ beroperasi. Jadwal inilah yang disuntikkan ke proyeksi arus kas.
 Rencana Anggaran Biaya bulanan, dipisah menjadi dua menu: **Input RAB** untuk menyusun
 anggaran, **Laporan RAB** untuk melihat anggaran, realisasi, dan sisanya.
 
+**Daftar RAB bisa disaring** dua tingkat: RAB-nya (jenis, pemilik, status draf/disahkan,
+rentang bulan) dan baris rinciannya (kata kunci barang/akun/catatan seperti "STAAH" atau
+"Gaji", status realisasi, rentang tanggal rencana atau realisasi). Bila penyaring baris
+aktif, total tiap RAB dan total keseluruhan dihitung dari baris yang cocok saja, dan
+baris-baris itu tampil di tabel *Rincian yang cocok* — mis. total STAAH di semua RAB.
+
 **Impor dari Excel** (tombol di Input RAB, hak *Impor RAB dari Excel* di User Level)
 memasukkan RAB Purchasing dari template bulanan: satu sheet per cabang (nama sheet = nama
 atau kode cabang; "SRK" dibaca SKR), kolom bulan seperti "Des 2026", dan bila ada **TOTAL

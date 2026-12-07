@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { getBudgetList, getJenisRab } from '@/lib/queries';
+import { getBarisRabCari, getBudgetList, getJenisRab } from '@/lib/queries';
 import { currentPeriod } from '@/lib/period';
 import { formatPeriod, formatPeriodShort, formatRupiah, formatRupiahShort } from '@/lib/format';
 import { PMS_SOURCES, type PmsSource } from '@/lib/coa-legacy';
@@ -10,6 +10,7 @@ import { jenisPerBarang, kodePerBarang, namaJenis, rekapJenisPerBulan, urutkanRa
 import type { SearchParams } from '@/lib/search-params';
 import { type ScopeOption } from '@/components/budget-form';
 import { RabBaruDialog } from '@/components/budget-dialog';
+import { DaftarRab, type RabTampil } from '@/components/daftar-rab';
 import { Badge, Card, EmptyState, PageHeader, SectionTitle } from '@/components/ui';
 import { CABANG_SAJA } from '@/lib/penampung-master';
 
@@ -56,7 +57,9 @@ async function daftarScope(): Promise<ScopeOption[]> {
 
 export default async function RabPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const [semua, scopes, jenis] = await Promise.all([getBudgetList(), daftarScope(), getJenisRab()]);
+  const [semua, scopes, jenis, barisCari] = await Promise.all([
+    getBudgetList(), daftarScope(), getJenisRab(), getBarisRabCari(),
+  ]);
   // Bulan berjalan di atas, lalu bulan-bulan depan, baru yang sudah lewat.
   const kini = currentPeriod();
   const rekap = rekapJenisPerBulan(semua, jenis.map((j) => j.code));
@@ -65,11 +68,15 @@ export default async function RabPage({ searchParams }: { searchParams: Promise<
   const mintaBulan = Array.isArray(params.bulan) ? params.bulan[0] : params.bulan;
   const bulanDipilih = mintaBulan && rekap.bulan.includes(mintaBulan) ? mintaBulan : null;
   const bolehImpor = (await hakSaya()).has('rab.impor');
-  const daftar = urutkanRabTerdekat(
-    bulanDipilih ? semua.filter((r) => r.period === bulanDipilih) : semua,
-    kini,
-    jenis.map((j) => j.code),
-  );
+  // Seluruh RAB, diurutkan; saringannya (termasuk bulan dari tabel rekap)
+  // dikerjakan di daftarnya sendiri supaya totalnya ikut hasil saringan.
+  const daftar: RabTampil[] = urutkanRabTerdekat(semua, kini, jenis.map((j) => j.code)).map((r) => ({
+    id: r.id, scope: r.scope, period: r.period, kind: r.kind, jenis: namaJenis(jenis, r.kind), status: r.status,
+    totalAnggaran: r.totalAnggaran, realisasiDilaporkan: r.realisasiDilaporkan, jumlahBaris: r.jumlahBaris,
+    bersama: r.bersama, akunTumpang: r.akunTumpang.length, realisasiJurnal: r.totalRealisasi,
+    perBarang: jenisPerBarang(r.kind, perBarang),
+  }));
+  const pemilik = [...new Set(semua.map((r) => r.scope))].sort();
 
   return (
     <>
@@ -155,86 +162,18 @@ export default async function RabPage({ searchParams }: { searchParams: Promise<
       )}
 
       <Card className="card-pad min-w-0">
-        <SectionTitle hint="Rincian anggaran diisi di dalam RAB — klik nama pemiliknya untuk membuka.">
+        <SectionTitle hint="Rincian anggaran diisi di dalam RAB — klik nama pemiliknya untuk membuka. Penyaring bisa mencari sampai ke baris rincian (barang, akun, catatan); total di bawahnya mengikuti hasil saringan.">
           Daftar RAB
         </SectionTitle>
-        {bulanDipilih && (
-          <p className="mb-3 text-sm text-slate-600">
-            Menampilkan RAB <strong>{formatPeriod(bulanDipilih)}</strong> saja, {daftar.length} RAB.{' '}
-            <Link href="/rab" className="font-medium text-brand-700 hover:underline">Tampilkan semua bulan</Link>
-          </p>
-        )}
-
-        {daftar.length === 0 ? (
-          <EmptyState
-            title="Belum ada RAB"
-            description="Buat RAB pertama lewat tombol RAB baru di atas, lalu isi rinciannya — per barang untuk Purchasing, per akun untuk yang lain."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px]">
-              <thead className="border-b border-slate-200">
-                <tr>
-                  <th className="th">Pemilik</th>
-                  <th className="th">Jenis</th>
-                  <th className="th">Bulan</th>
-                  <th className="th">Status</th>
-                  <th className="th num">Baris</th>
-                  <th className="th num">Dianggarkan</th>
-                  <th className="th num">Realisasi</th>
-                  <th className="th num">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {daftar.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50">
-                    <td className="td">
-                      <Link href={`/rab/${r.id}`} className="font-medium text-brand-700 hover:underline">
-                        {r.scope}
-                      </Link>
-                      {r.bersama && <span className="ml-2 text-xs text-slate-500">ditanggung bersama</span>}
-                      {r.akunTumpang.length > 0 && (
-                        <span className="mt-0.5 block text-xs text-amber-700">
-                          {r.akunTumpang.length} akun juga dianggarkan di RAB lain
-                        </span>
-                      )}
-                    </td>
-                    <td className="td">
-                      <Badge tone={jenisPerBarang(r.kind, perBarang) ? 'brand' : 'slate'}>
-                        {namaJenis(jenis, r.kind)}
-                      </Badge>
-                    </td>
-                    <td className="td">
-                      {formatPeriod(r.period)}
-                      {r.period === kini && (
-                        <span className="ml-2 text-xs font-medium text-brand-700">bulan ini</span>
-                      )}
-                    </td>
-                    <td className="td">
-                      <Badge tone={r.status === 'ACTIVE' ? 'brand' : 'slate'}>
-                        {r.status === 'ACTIVE' ? 'Disahkan' : 'Draf'}
-                      </Badge>
-                    </td>
-                    <td className="td num">{r.jumlahBaris}</td>
-                    <td className="td num">{formatRupiah(r.totalAnggaran)}</td>
-                    <td className="td num">
-                      {formatRupiah(r.realisasiDilaporkan)}
-                      {/* Pembanding dari jurnal, bila ada dan berbeda. */}
-                      {r.totalRealisasi !== 0 && Math.round(r.totalRealisasi) !== Math.round(r.realisasiDilaporkan) && (
-                        <span className="block text-[11px] text-slate-400">jurnal {formatRupiah(r.totalRealisasi)}</span>
-                      )}
-                    </td>
-                    <td className="td num">
-                      <Link href={`/rab/${r.id}`} className="text-xs font-medium text-brand-700 hover:underline">
-                        {r.jumlahBaris === 0 ? 'Isi anggaran →' : 'Buka →'}
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DaftarRab
+          key={bulanDipilih ?? 'semua'}
+          daftar={daftar}
+          baris={barisCari}
+          jenis={jenis.map((j) => j.name)}
+          pemilik={pemilik}
+          kini={kini}
+          bulanAwal={bulanDipilih}
+        />
       </Card>
     </>
   );

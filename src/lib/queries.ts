@@ -36,6 +36,7 @@ import {
   type Kejadian, type Kewajiban, type Pengulangan,
 } from './kewajiban';
 import { hitungTren, type Tren } from './tren-masuk';
+import type { BarisRabCari, StatusBarisRab } from './rab-cari';
 import {
   itemJatuhTempo, itemKomitmen, itemProyek, itemRab, rekapBelanja, urutkanBelanja,
   type ItemBelanja, type RekapBelanja,
@@ -704,6 +705,56 @@ export async function getBudgetList(period?: Period): Promise<RabRingkas[]> {
       ...rekapRealisasi(kunciRealisasi, sendiri, lainnya, ambilSisa),
     };
   });
+}
+
+/**
+ * Seluruh baris rincian RAB dalam bentuk datar, untuk penyaring di menu Input
+ * RAB: barang atau akun, catatan, tanggal rencana, anggaran, dan realisasi
+ * yang dilaporkan.
+ */
+export async function getBarisRabCari(): Promise<BarisRabCari[]> {
+  const [akun, barang] = await Promise.all([
+    prisma.budgetLine.findMany({
+      select: {
+        id: true, budgetId: true, amount: true, notes: true, planDate: true,
+        realAmount: true, realDate: true, realDone: true, realNotes: true,
+        account: { select: { code: true, name: true } },
+        pembayaran: { select: { date: true, amount: true, quantity: true, note: true } },
+      },
+    }),
+    prisma.budgetItemLine.findMany({
+      select: {
+        id: true, budgetId: true, quantity: true, unitPrice: true, notes: true, planDate: true,
+        realQuantity: true, realUnitPrice: true, realDate: true, realDone: true, realNotes: true,
+        item: { select: { code: true, name: true, unit: { select: { code: true } }, account: { select: { code: true, name: true } } } },
+        pembayaran: { select: { date: true, amount: true, quantity: true, note: true } },
+      },
+    }),
+  ]);
+  const status = (r: RealisasiBaris): StatusBarisRab =>
+    (r.selesai ? 'SELESAI' : r.nilai !== null && r.nilai > 0 ? 'SEBAGIAN' : 'BELUM');
+  return [
+    ...akun.map((l) => {
+      const r = susunRealisasi(lamaAkun(l), l.pembayaran, l.realDone);
+      return {
+        budgetId: l.budgetId, lineId: l.id,
+        label: `${l.account.code} ${l.account.name}`,
+        akun: `${l.account.code} ${l.account.name}`,
+        catatan: l.notes, tanggal: l.planDate, anggaran: l.amount,
+        realisasi: r.nilai ?? 0, status: status(r), tanggalRealisasi: r.tanggal,
+      };
+    }),
+    ...barang.map((l) => {
+      const r = susunRealisasi(lamaBarang(l), l.pembayaran, l.realDone);
+      return {
+        budgetId: l.budgetId, lineId: l.id,
+        label: `${l.item.code} ${l.item.name} · ${l.quantity.toLocaleString('id-ID')} ${l.item.unit.code}`,
+        akun: `${l.item.account.code} ${l.item.account.name}`,
+        catatan: l.notes, tanggal: l.planDate, anggaran: nilaiBarisBarang(l, round),
+        realisasi: r.nilai ?? 0, status: status(r), tanggalRealisasi: r.tanggal,
+      };
+    }),
+  ];
 }
 
 /** Akun-akun yang dianggarkan sebuah RAB, dari baris akun maupun baris barang. */
