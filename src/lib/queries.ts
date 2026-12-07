@@ -1985,13 +1985,14 @@ export async function getRencanaKas(period: Period): Promise<RencanaKasDetail | 
   const jenisRab = await getJenisRab();
   const itemBelanja: ItemBelanja[] = [
     ...rabBulanIni.filter((b) => b.status === 'ACTIVE').flatMap((b) => {
-      const asal = `RAB ${namaJenis(jenisRab, b.kind)} · ${b.scope}`;
+      const jenis = namaJenis(jenisRab, b.kind);
+      const asal = `RAB ${jenis} · ${b.scope}`;
       const href = `/rab/${b.id}`;
       return [
         ...b.itemLines.map((l) => itemRab({
           id: l.id,
           label: `${l.item.name} · ${l.quantity.toLocaleString('id-ID')} ${l.item.unit.code}`,
-          asal, href,
+          asal, href, jenis,
           anggaran: nilaiBarisBarang(l, round),
           tanggal: l.planDate,
           lama: lamaBarang(l),
@@ -2001,7 +2002,7 @@ export async function getRencanaKas(period: Period): Promise<RencanaKasDetail | 
         ...b.lines.map((l) => itemRab({
           id: l.id,
           label: `${l.account.code} ${l.account.name}${l.notes ? ` — ${l.notes}` : ''}`,
-          asal, href,
+          asal, href, jenis,
           anggaran: l.amount,
           tanggal: l.planDate,
           lama: lamaAkun(l),

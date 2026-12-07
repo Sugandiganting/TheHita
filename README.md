@@ -406,6 +406,10 @@ cabang), item proyek Approved, komitmen, kewajiban terjadwal, dan cicilan rencan
 Aturannya satu: yang belum selesai dihitung sisanya, yang selesai hanya realisasinya, dan
 pembayaran sebelum atau pada tanggal posisi kas sudah ada di saldo. Realisasinya dicatat
 di menu asalnya (RAB, Proyek, atau tanda dibayar komitmen di panel itu).
+Panel itu bisa disaring menurut nama, **jenis** (HR, Purchasing, Management, Proyek,
+Komitmen, …), **status realisasi** (belum, sudah, sebagian, selesai), dan **rentang tanggal**
+— tanggal realisasi (pembayaran terakhir) atau tanggal rencana. Total di bawah tabel
+mengikuti hasil saringan. Untuk bulan-bulan sebelumnya, pilih bulannya di kepala halaman.
 
 *Boleh belanja* = saldo posisi kas + sisa uang masuk − belanja bulan ini − gaji awal bulan
 depan: ruang belanja di luar semua yang sudah dijadwalkan, angka yang sama dipakai

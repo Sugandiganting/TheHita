@@ -45,6 +45,13 @@ export type ItemBelanja = {
   asal: string;
   /** Halaman tempat realisasinya dicatat. */
   href: string | null;
+  /**
+   * Jenisnya untuk penyaring: nama jenis RAB (HR, Purchasing, Management…)
+   * untuk baris RAB, selain itu nama sumbernya (Proyek, Komitmen…).
+   */
+  jenis: string;
+  /** Tanggal pembayaran terakhir; null bila belum ada realisasi bertanggal. */
+  tanggalRealisasi: Date | null;
   /** Tanggal rencana atau jatuh tempo; null bila belum ditentukan. */
   tanggal: Date | null;
   /** Rencana atau anggarannya. */
@@ -90,6 +97,8 @@ function terlambatPada(tanggal: Date | null, posisi: Date | null, sisa: number):
 export type BarisRabBelanja = {
   id: string;
   label: string;
+  /** Nama jenis RAB-nya: HR, Purchasing, Management… */
+  jenis: string;
   asal: string;
   href: string;
   anggaran: number;
@@ -120,6 +129,8 @@ export function itemRab(b: BarisRabBelanja, posisi: Date | null): ItemBelanja {
     label: b.label,
     asal: b.asal,
     href: b.href,
+    jenis: b.jenis,
+    tanggalRealisasi: real.tanggal,
     tanggal: b.tanggal,
     anggaran: b.anggaran,
     dibayar,
@@ -172,6 +183,10 @@ export function itemProyek(
         label: item.name,
         asal: p.name,
         href: `/proyek/${p.id}`,
+        jenis: LABEL_SUMBER.PROYEK,
+        tanggalRealisasi: item.pembayaran.reduce<Date | null>(
+          (t, x) => (t === null || x.date.getTime() > t.getTime() ? x.date : t), null,
+        ),
         tanggal: item.plannedDate,
         anggaran: item.amount,
         dibayar: real.realisasi,
@@ -213,6 +228,9 @@ export function itemKomitmen(
     label: k.label,
     asal: k.recurring ? 'Komitmen berulang' : 'Komitmen sekali ini',
     href: null,
+    jenis: LABEL_SUMBER.KOMITMEN,
+    // Komitmen hanya punya tanda dibayar, tanpa tanggal bayar.
+    tanggalRealisasi: null,
     tanggal,
     anggaran: k.amount,
     dibayar: k.paid ? k.amount : 0,
@@ -242,6 +260,9 @@ export function itemJatuhTempo(
     label: e.label,
     asal: e.asal,
     href: e.href,
+    jenis: LABEL_SUMBER[e.sumber],
+    // Dianggap dibayar pada jatuh temponya bila sudah lewat posisi kas.
+    tanggalRealisasi: lewat ? e.jatuhTempo : null,
     tanggal: e.jatuhTempo,
     anggaran: e.amount,
     dibayar: lewat ? e.amount : 0,
@@ -291,4 +312,58 @@ export function rekapBelanja(items: readonly ItemBelanja[]): RekapBelanja {
     anggaran: bulat(t.anggaran), dibayar: bulat(t.dibayar), sisa: bulat(t.sisa),
     sesudahPosisi: bulat(t.sesudahPosisi), keluar: bulat(t.sisa + t.sesudahPosisi),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Penyaring                                                           */
+/* ------------------------------------------------------------------ */
+
+export type SaringanBelanja = {
+  /** Potongan nama item atau asalnya. */
+  cari: string;
+  /** Nama jenis (HR, Purchasing, Proyek…); kosong = semua. */
+  jenis: string;
+  /** SUDAH = sebagian atau selesai. */
+  status: 'SEMUA' | 'BELUM' | 'SUDAH' | 'SEBAGIAN' | 'SELESAI';
+  /** Tanggal yang disaring: realisasi (pembayaran terakhir) atau rencana. */
+  dasar: 'REALISASI' | 'RENCANA';
+  /** "YYYY-MM-DD", inklusif; kosong = tanpa batas. */
+  dari: string;
+  sampai: string;
+};
+
+export const SARINGAN_KOSONG: SaringanBelanja = { cari: '', jenis: '', status: 'SEMUA', dasar: 'REALISASI', dari: '', sampai: '' };
+
+const keHari = (d: Date) => d.toISOString().slice(0, 10);
+
+/**
+ * Item yang lolos penyaring. Bila rentang tanggal diisi, item tanpa tanggal
+ * yang dimaksud (belum ada realisasi, atau rencana belum ditentukan) tidak
+ * ikut — ia tidak bisa dikatakan berada di dalam rentang itu.
+ */
+export function saringBelanja(items: readonly ItemBelanja[], f: SaringanBelanja): ItemBelanja[] {
+  const cari = f.cari.trim().toLowerCase();
+  return items.filter((i) => {
+    if (cari && !`${i.label} ${i.asal}`.toLowerCase().includes(cari)) return false;
+    if (f.jenis && i.jenis !== f.jenis) return false;
+    if (f.status === 'BELUM' && i.status !== 'BELUM') return false;
+    if (f.status === 'SUDAH' && i.status === 'BELUM') return false;
+    if (f.status === 'SEBAGIAN' && i.status !== 'SEBAGIAN') return false;
+    if (f.status === 'SELESAI' && i.status !== 'SELESAI') return false;
+    if (f.dari || f.sampai) {
+      const t = f.dasar === 'REALISASI' ? i.tanggalRealisasi : i.tanggal;
+      if (!t) return false;
+      const h = keHari(t);
+      if (f.dari && h < f.dari) return false;
+      if (f.sampai && h > f.sampai) return false;
+    }
+    return true;
+  });
+}
+
+/** Daftar jenis yang ada di item, untuk pilihan penyaring: RAB dulu, lalu sumber lain. */
+export function jenisTersedia(items: readonly ItemBelanja[]): string[] {
+  const rab = [...new Set(items.filter((i) => i.sumber === 'RAB').map((i) => i.jenis))].sort((a, b) => a.localeCompare(b, 'id'));
+  const lain = [...new Set(items.filter((i) => i.sumber !== 'RAB').map((i) => i.jenis))];
+  return [...rab, ...lain];
 }

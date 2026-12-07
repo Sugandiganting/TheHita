@@ -9,7 +9,7 @@ const tgl = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const posisi = tgl('2026-11-15');
 const tanpaLama = { nilai: null, quantity: null, unitPrice: null, tanggal: null, catatan: null };
 const rab = (o: Partial<Parameters<typeof itemRab>[0]>) => itemRab({
-  id: 'r', label: 'Gaji', asal: 'RAB HR · THL', href: '/rab/x', anggaran: 10_000_000,
+  id: 'r', label: 'Gaji', asal: 'RAB HR · THL', href: '/rab/x', jenis: 'HR', anggaran: 10_000_000,
   tanggal: tgl('2026-11-25'), lama: tanpaLama, pembayaran: [], selesai: false, ...o,
 }, posisi);
 
@@ -95,4 +95,38 @@ test('urutan: menurut tanggal, yang tanpa tanggal di akhir', () => {
   const c = itemKomitmen({ id: 'c', label: 'x', amount: 1, dueDay: 1, paid: false, recurring: true }, '2026-11', posisi);
   assert.deepEqual(urutkanBelanja([a, b, c]).map((i) => i.kunci), ['komitmen-c', 'rab-b', 'rab-a']);
   assert.deepEqual(tanggalDalamBulan('2026-02', 31), tgl('2026-02-28'));
+});
+
+test('item membawa jenis dan tanggal realisasi untuk penyaring', () => {
+  const i = rab({ pembayaran: [
+    { date: tgl('2026-11-03'), amount: 1, quantity: null, note: null },
+    { date: tgl('2026-11-18'), amount: 1, quantity: null, note: null },
+  ] });
+  assert.equal(i.jenis, 'HR');
+  assert.deepEqual(i.tanggalRealisasi, tgl('2026-11-18'));
+  assert.equal(rab({}).tanggalRealisasi, null);
+  const k = itemKomitmen({ id: 'k', label: 'x', amount: 1, dueDay: 1, paid: true, recurring: true }, '2026-11', posisi);
+  assert.equal(k.jenis, 'Komitmen');
+});
+
+import { SARINGAN_KOSONG, jenisTersedia, saringBelanja } from '../src/lib/belanja-bulan.ts';
+test('penyaring belanja: jenis, status, rentang tanggal realisasi atau rencana', () => {
+  const bayar = (d: string) => [{ date: tgl(d), amount: 10_000_000, quantity: null, note: null }];
+  const gaji = rab({ id: 'g', jenis: 'HR', label: 'Gaji', pembayaran: bayar('2026-11-01'), selesai: true, tanggal: tgl('2026-11-01') });
+  const sabun = rab({ id: 's', jenis: 'Purchasing', label: 'Sabun', tanggal: tgl('2026-11-20') });
+  const listrik = rab({ id: 'l', jenis: 'Purchasing', label: 'Listrik', pembayaran: [{ date: tgl('2026-11-18'), amount: 1, quantity: null, note: null }], tanggal: tgl('2026-11-25') });
+  const komit = itemKomitmen({ id: 'k', label: 'Cicilan', amount: 1, dueDay: 20, paid: false, recurring: true }, '2026-11', posisi);
+  const semua = [gaji, sabun, listrik, komit];
+  const kunci = (f: Partial<typeof SARINGAN_KOSONG>) => saringBelanja(semua, { ...SARINGAN_KOSONG, ...f }).map((i) => i.label);
+
+  assert.deepEqual(jenisTersedia(semua), ['HR', 'Purchasing', 'Komitmen']);
+  assert.deepEqual(kunci({ jenis: 'Purchasing' }), ['Sabun', 'Listrik']);
+  assert.deepEqual(kunci({ status: 'BELUM' }), ['Sabun', 'Cicilan']);
+  assert.deepEqual(kunci({ status: 'SUDAH' }), ['Gaji', 'Listrik']);
+  assert.deepEqual(kunci({ status: 'SELESAI' }), ['Gaji']);
+  // Realisasi 15–30 Nov: hanya listrik (bayar 18 Nov); gaji dibayar 1 Nov, sabun belum.
+  assert.deepEqual(kunci({ dasar: 'REALISASI', dari: '2026-11-15', sampai: '2026-11-30' }), ['Listrik']);
+  // Rencana 15–30 Nov: sabun (20), listrik (25), cicilan (20).
+  assert.deepEqual(kunci({ dasar: 'RENCANA', dari: '2026-11-15', sampai: '2026-11-30' }), ['Sabun', 'Listrik', 'Cicilan']);
+  assert.deepEqual(kunci({ cari: 'gaj' }), ['Gaji']);
 });

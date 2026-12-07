@@ -1,7 +1,11 @@
+'use client';
+
 import Link from 'next/link';
+import { useState } from 'react';
 import { formatDate, formatRupiah } from '@/lib/format';
 import {
-  LABEL_SUMBER, keluarItem, type ItemBelanja, type RekapBelanja, type SumberBelanja,
+  LABEL_SUMBER, SARINGAN_KOSONG, jenisTersedia, keluarItem, rekapBelanja, saringBelanja,
+  type ItemBelanja, type RekapBelanja, type SaringanBelanja, type SumberBelanja,
 } from '@/lib/belanja-bulan';
 import { CommitmentRow } from './rencana-kas-form';
 import { Badge, Card, SectionTitle } from './ui';
@@ -31,9 +35,16 @@ export function BelanjaBulanPanel({
   cabangTanpaRab: string[];
   tanggalPosisi: Date | null;
 }) {
+  const [f, setF] = useState<SaringanBelanja>(SARINGAN_KOSONG);
+  const ubah = (sebagian: Partial<SaringanBelanja>) => setF((lama) => ({ ...lama, ...sebagian }));
+  const tampil = saringBelanja(items, f);
+  const rekapTampil = rekapBelanja(tampil);
+  const disaring = JSON.stringify(f) !== JSON.stringify(SARINGAN_KOSONG);
+  const daftarJenis = jenisTersedia(items);
+
   const perSumber = (Object.keys(LABEL_SUMBER) as SumberBelanja[])
-    .map((s) => ({ s, keluar: items.filter((i) => i.sumber === s).reduce((t, i) => t + keluarItem(i), 0) }))
-    .filter((x) => items.some((i) => i.sumber === x.s));
+    .map((s) => ({ s, keluar: tampil.filter((i) => i.sumber === s).reduce((t, i) => t + keluarItem(i), 0) }))
+    .filter((x) => tampil.some((i) => i.sumber === x.s));
 
   return (
     <Card className="card-pad min-w-0" id="belanja-bulan">
@@ -45,9 +56,66 @@ export function BelanjaBulanPanel({
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
           {perSumber.map(({ s, keluar }) => (
             <span key={s} className="rounded-full border border-slate-200 px-3 py-1 text-slate-600">
-              {LABEL_SUMBER[s]} <strong className="tabular-nums text-slate-900">{formatRupiah(keluar)}</strong>
+              {LABEL_SUMBER[s]} akan keluar <strong className="tabular-nums text-slate-900">{formatRupiah(keluar)}</strong>
             </span>
           ))}
+        </div>
+      )}
+
+      {items.length > 0 && (
+        <div className="mb-4 grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="label" htmlFor="bb-cari">Cari</label>
+            <input id="bb-cari" className="input" placeholder="Nama item, akun, atau cabang" value={f.cari}
+              onChange={(e) => ubah({ cari: e.target.value })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="bb-jenis">Jenis</label>
+            <select id="bb-jenis" className="input" value={f.jenis} onChange={(e) => ubah({ jenis: e.target.value })}>
+              <option value="">Semua jenis</option>
+              {daftarJenis.map((j) => <option key={j} value={j}>{j}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bb-status">Status realisasi</label>
+            <select id="bb-status" className="input" value={f.status}
+              onChange={(e) => ubah({ status: e.target.value as SaringanBelanja['status'] })}>
+              <option value="SEMUA">Semua</option>
+              <option value="BELUM">Belum realisasi</option>
+              <option value="SUDAH">Sudah realisasi (sebagian atau selesai)</option>
+              <option value="SEBAGIAN">Sebagian</option>
+              <option value="SELESAI">Selesai</option>
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="bb-dasar">Tanggal</label>
+            <select id="bb-dasar" className="input" value={f.dasar}
+              onChange={(e) => ubah({ dasar: e.target.value as SaringanBelanja['dasar'] })}>
+              <option value="REALISASI">Tanggal realisasi</option>
+              <option value="RENCANA">Tanggal rencana</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-2 lg:col-span-2">
+            <div>
+              <label className="label" htmlFor="bb-dari">Dari</label>
+              <input id="bb-dari" type="date" className="input" value={f.dari} onChange={(e) => ubah({ dari: e.target.value })} />
+            </div>
+            <div>
+              <label className="label" htmlFor="bb-sampai">Sampai</label>
+              <input id="bb-sampai" type="date" className="input" value={f.sampai} onChange={(e) => ubah({ sampai: e.target.value })} />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 sm:col-span-2 lg:col-span-3">
+            <span>Menampilkan <strong>{tampil.length}</strong> dari {items.length} item.</span>
+            {disaring && (
+              <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setF(SARINGAN_KOSONG)}>
+                Hapus penyaring
+              </button>
+            )}
+            {(f.dari || f.sampai) && f.dasar === 'REALISASI' && (
+              <span className="text-slate-500">Item yang belum ada realisasinya tidak ikut, karena belum punya tanggal realisasi.</span>
+            )}
+          </div>
         </div>
       )}
 
@@ -56,6 +124,8 @@ export function BelanjaBulanPanel({
           Belum ada yang harus dibayar bulan ini. Sahkan RAB bulan ini di menu RAB, atau tambahkan komitmen
           lewat panel di samping.
         </p>
+      ) : tampil.length === 0 ? (
+        <p className="py-4 text-sm text-slate-500">Tidak ada item yang cocok dengan penyaring.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
@@ -69,7 +139,7 @@ export function BelanjaBulanPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {items.map((i) => {
+              {tampil.map((i) => {
                 const keluar = keluarItem(i);
                 const hemat = i.status === 'SELESAI' && i.sumber !== 'KOMITMEN' ? i.anggaran - i.dibayar : null;
                 return (
@@ -80,7 +150,7 @@ export function BelanjaBulanPanel({
                         <span className="mt-0.5 block whitespace-normal text-[11px] font-medium leading-tight text-amber-700">lewat, belum dicatat</span>
                       )}
                     </td>
-                    <td className="td min-w-[180px]">
+                    <td className="td min-w-[170px]">
                       <span className={i.diSaldo ? '' : 'text-slate-900'}>{i.label}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                         <Badge tone={NADA_SUMBER[i.sumber]}>{LABEL_SUMBER[i.sumber]}</Badge>
@@ -101,6 +171,9 @@ export function BelanjaBulanPanel({
                     <td className="td num whitespace-nowrap">{formatRupiah(i.anggaran)}</td>
                     <td className="td num whitespace-nowrap">
                       {i.dibayar > 0 ? formatRupiah(i.dibayar) : <span className="text-slate-400">—</span>}
+                      {i.dibayar > 0 && i.tanggalRealisasi && (
+                        <span className="mt-0.5 block whitespace-normal text-[11px] leading-tight text-slate-500">tgl {formatDate(i.tanggalRealisasi)}</span>
+                      )}
                       {hemat !== null && hemat !== 0 && (
                         <span className={`mt-0.5 block text-[11px] ${hemat > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                           {hemat > 0 ? 'hemat' : 'lebih'} {formatRupiah(Math.abs(hemat))}
@@ -124,10 +197,15 @@ export function BelanjaBulanPanel({
             </tbody>
             <tfoot className="border-t-2 border-slate-200 font-semibold">
               <tr>
-                <td className="td" colSpan={2}>Total</td>
-                <td className="td num whitespace-nowrap">{formatRupiah(rekap.anggaran)}</td>
-                <td className="td num whitespace-nowrap">{formatRupiah(rekap.dibayar)}</td>
-                <td className="td num whitespace-nowrap">{formatRupiah(rekap.keluar)}</td>
+                <td className="td" colSpan={2}>{disaring ? 'Total yang ditampilkan' : 'Total'}</td>
+                <td className="td num whitespace-nowrap">{formatRupiah(rekapTampil.anggaran)}</td>
+                <td className="td num whitespace-nowrap">{formatRupiah(rekapTampil.dibayar)}</td>
+                <td className="td num whitespace-nowrap">
+                  {formatRupiah(rekapTampil.keluar)}
+                  {disaring && (
+                    <span className="block whitespace-normal text-[11px] font-normal leading-tight text-slate-500">dari {formatRupiah(rekap.keluar)} seluruhnya</span>
+                  )}
+                </td>
               </tr>
             </tfoot>
           </table>
