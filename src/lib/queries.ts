@@ -630,7 +630,14 @@ export type RabRingkas = {
   bersama: boolean;
   jumlahBaris: number;
   totalAnggaran: number;
+  /** Realisasi menurut jurnal, per akun yang dianggarkan RAB ini. */
   totalRealisasi: number;
+  /**
+   * Realisasi yang dilaporkan per baris RAB (tombol Realisasi atau impor
+   * Excel). Inilah angka realisasi RAB-nya sendiri; yang menurut jurnal
+   * menjadi pembanding.
+   */
+  realisasiDilaporkan: number;
   /** Akun yang juga dianggarkan RAB lain di cabang dan bulan yang sama. */
   akunTumpang: string[];
 };
@@ -653,8 +660,13 @@ export async function getBudgetList(period?: Period): Promise<RabRingkas[]> {
   const budgets = await prisma.budget.findMany({
     where: period ? { period } : {},
     include: {
-      lines: true,
-      itemLines: { include: { item: { select: { accountId: true } } } },
+      lines: { include: { pembayaran: { select: { date: true, amount: true, quantity: true, note: true } } } },
+      itemLines: {
+        include: {
+          item: { select: { accountId: true } },
+          pembayaran: { select: { date: true, amount: true, quantity: true, note: true } },
+        },
+      },
     },
     orderBy: [{ period: 'desc' }, { scope: 'asc' }, { kind: 'asc' }],
   });
@@ -685,6 +697,10 @@ export async function getBudgetList(period?: Period): Promise<RabRingkas[]> {
       jumlahBaris: b.itemLines.length + b.lines.length,
       totalAnggaran: b.itemLines.reduce((s, l) => s + nilaiBarisBarang(l, round), 0)
         + b.lines.reduce((s, l) => s + l.amount, 0),
+      realisasiDilaporkan: round(
+        b.itemLines.reduce((s, l) => s + (susunRealisasi(lamaBarang(l), l.pembayaran, l.realDone).nilai ?? 0), 0)
+        + b.lines.reduce((s, l) => s + (susunRealisasi(lamaAkun(l), l.pembayaran, l.realDone).nilai ?? 0), 0),
+      ),
       ...rekapRealisasi(kunciRealisasi, sendiri, lainnya, ambilSisa),
     };
   });

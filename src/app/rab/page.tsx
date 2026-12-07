@@ -217,7 +217,13 @@ export default async function RabPage({ searchParams }: { searchParams: Promise<
                     </td>
                     <td className="td num">{r.jumlahBaris}</td>
                     <td className="td num">{formatRupiah(r.totalAnggaran)}</td>
-                    <td className="td num">{formatRupiah(r.totalRealisasi)}</td>
+                    <td className="td num">
+                      {formatRupiah(r.realisasiDilaporkan)}
+                      {/* Pembanding dari jurnal, bila ada dan berbeda. */}
+                      {r.totalRealisasi !== 0 && Math.round(r.totalRealisasi) !== Math.round(r.realisasiDilaporkan) && (
+                        <span className="block text-[11px] text-slate-400">jurnal {formatRupiah(r.totalRealisasi)}</span>
+                      )}
+                    </td>
                     <td className="td num">
                       <Link href={`/rab/${r.id}`} className="text-xs font-medium text-brand-700 hover:underline">
                         {r.jumlahBaris === 0 ? 'Isi anggaran →' : 'Buka →'}

@@ -103,6 +103,11 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
   const hematTagihan = (l: (typeof lines)[number]) =>
     penghematanBaris({ anggaran: l.amount, realisasi: l.real });
   const r = rab.ringkasan;
+  // Kartu atas memakai realisasi yang dilaporkan per baris — angka RAB ini
+  // sendiri. Realisasi menurut jurnal tetap ada di tabel bawah dan di hint.
+  const dilaporkan = rab.barang.reduce((t, b) => t + (b.realisasi.nilai ?? 0), 0)
+    + lines.reduce((t, l) => t + (l.real.nilai ?? 0), 0);
+  const sisaDilaporkan = r.totalAnggaran - dilaporkan;
 
   const opsiBarang: BarangOption[] = barang.map((b) => ({
     id: b.id,
@@ -143,16 +148,20 @@ export default async function RabDetailPage({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Dianggarkan" value={formatRupiah(r.totalAnggaran)} />
-        <StatCard label="Realisasi" value={formatRupiah(r.totalRealisasi)} />
+        <StatCard
+          label="Realisasi"
+          value={formatRupiah(dilaporkan)}
+          hint={`Menurut jurnal ${formatRupiah(r.totalRealisasi)}`}
+        />
         <StatCard
           label="Sisa"
-          value={formatRupiah(r.totalSisa)}
-          tone={r.totalSisa < 0 ? 'negative' : 'positive'}
-          hint={r.totalSisa < 0 ? 'Sudah lewat anggaran' : undefined}
+          value={formatRupiah(sisaDilaporkan)}
+          tone={sisaDilaporkan < 0 ? 'negative' : 'positive'}
+          hint={sisaDilaporkan < 0 ? 'Sudah lewat anggaran' : undefined}
         />
         <StatCard
           label="Terpakai"
-          value={r.terpakaiPct === null ? '—' : formatPercent(r.terpakaiPct)}
+          value={r.totalAnggaran > 0 ? formatPercent((dilaporkan / r.totalAnggaran) * 100) : '—'}
           hint={disahkan ? 'RAB sudah disahkan' : 'Masih draf, belum disahkan'}
         />
       </div>
