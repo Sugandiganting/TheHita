@@ -5,12 +5,15 @@ import {
   FormItem, FormKategori, FormSatuan, FormSubKategori,
   type NilaiItem, type Pilihan, type Sub,
 } from './barang-form';
+import type { BarangBerkode } from '@/lib/kode-barang';
 
 export function TambahBarangDialog({
-  kategori, sub, satuan, akun, bisa,
+  kategori, sub, satuan, akun, barang, bisa,
 }: {
   kategori: Pilihan[];
   sub: Sub[];
+  /** Kode semua barang — dasar nomor otomatis. */
+  barang: BarangBerkode[];
   satuan: Pilihan[];
   akun: Pilihan[];
   /** Akun COA sudah ada. Tanpa itu barang tidak bisa didaftarkan sama sekali. */
@@ -24,14 +27,15 @@ export function TambahBarangDialog({
       title={bisa ? undefined : 'Belum ada akun COA yang bisa dipakai barang.'}
       keterangan={
         <>
-          Kode dirapikan sendiri jadi huruf besar tanpa spasi. Semua pilihan bisa dicari, dan
+          Kode terisi otomatis begitu departemennya dipilih — nomor berikutnya mengikuti barang
+          yang sudah ada — dan tetap boleh diubah. Semua pilihan bisa dicari, dan
           kategori, sub kategori atau satuan yang belum ada bisa dibuat di sini juga lewat tombol{' '}
           <span className="font-medium text-brand-600">+ Baru</span>.
         </>
       }
     >
       {(tutup) => (
-        <FormItem kategori={kategori} sub={sub} satuan={satuan} akun={akun} onTutup={tutup} />
+        <FormItem kategori={kategori} sub={sub} satuan={satuan} akun={akun} barang={barang} onTutup={tutup} />
       )}
     </DialogTombol>
   );

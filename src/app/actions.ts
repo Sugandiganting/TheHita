@@ -29,6 +29,7 @@ import { buatRencanaLanjutan } from '@/lib/rencana-berjalan';
 import { PENGULANGAN, setelahDilunasi, type Pengulangan } from '@/lib/kewajiban';
 import { randomBytes } from 'node:crypto';
 import { normalKode, normalNama, periksaItem, pesanKembar } from '@/lib/barang';
+import { usulKodeBarang } from '@/lib/kode-barang';
 import { CABANG_SAJA } from '@/lib/penampung-master';
 import { cocokKataSandi, sidikKataSandi } from '@/lib/auth';
 import { NAMA_KUKI, UMUR_SESI_HARI, buatToken } from '@/lib/sesi';
@@ -3055,6 +3056,16 @@ export async function simpanItem(_prev: ActionState, formData: FormData): Promis
     unitId: String(formData.get('unitId') ?? ''),
     accountId: String(formData.get('accountId') ?? ''),
   };
+  // Kode yang dikosongkan pada barang baru diberi nomor otomatis mengikuti
+  // pola departemennya — formulir sudah mengusulkannya, ini jaring bila
+  // kolomnya sengaja dihapus.
+  if (!id && !masukan.code.trim() && masukan.subCategoryId) {
+    const [semuaSub, barang] = await Promise.all([
+      prisma.itemSubCategory.findMany({ select: { id: true, code: true, name: true } }),
+      prisma.item.findMany({ select: { code: true, subCategoryId: true } }),
+    ]);
+    masukan.code = usulKodeBarang(masukan.subCategoryId, semuaSub, barang);
+  }
   const salah = periksaItem(masukan);
   if (salah) return fail(salah);
 

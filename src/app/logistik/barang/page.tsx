@@ -27,7 +27,7 @@ export default async function BarangPage({ searchParams }: { searchParams: Promi
   const cariKategori = one(params.kategori) ?? '';
   const cari = (one(params.cari) ?? '').trim();
 
-  const [kategori, sub, satuan, akun, barang] = await Promise.all([
+  const [kategori, sub, satuan, akun, barang, semuaKode] = await Promise.all([
     prisma.itemCategory.findMany({ where: { active: true }, orderBy: { code: 'asc' },
       select: { id: true, code: true, name: true } }),
     prisma.itemSubCategory.findMany({ where: { active: true }, orderBy: { code: 'asc' },
@@ -64,6 +64,9 @@ export default async function BarangPage({ searchParams }: { searchParams: Promi
         _count: { select: { budgetLines: true } },
       },
     }),
+    // Seluruh master tanpa saringan: nomor otomatis harus melihat semua kode,
+    // bukan hanya yang sedang ditampilkan.
+    prisma.item.findMany({ select: { code: true, subCategoryId: true } }),
   ]);
 
   return (
@@ -77,6 +80,7 @@ export default async function BarangPage({ searchParams }: { searchParams: Promi
             sub={sub}
             satuan={satuan}
             akun={akun}
+            barang={semuaKode}
             bisa={akun.length > 0}
           />
         }

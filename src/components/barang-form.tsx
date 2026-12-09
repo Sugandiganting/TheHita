@@ -9,6 +9,7 @@ import {
   type ActionState, type PilihanBaru,
 } from '@/app/actions';
 import { SearchableSelect, type PickerOption } from './searchable-select';
+import { kodeBerikutnya, usulKodeBarang, type BarangBerkode } from '@/lib/kode-barang';
 
 const initial: ActionState = { ok: false, message: '' };
 
@@ -409,10 +410,12 @@ export type NilaiItem = {
 };
 
 export function FormItem({
-  kategori, sub, satuan, akun, nilai, onTutup,
+  kategori, sub, satuan, akun, barang = [], nilai, onTutup,
 }: {
   kategori: Pilihan[];
   sub: Sub[];
+  /** Kode semua barang di master — dasar penomoran otomatis. */
+  barang?: BarangBerkode[];
   satuan: Pilihan[];
   akun: Pilihan[];
   /** Diisi saat mengubah barang yang sudah ada. */
@@ -424,6 +427,7 @@ export function FormItem({
   const [kat, setKat] = useState(nilai?.categoryId ?? '');
   const [subTerpilih, setSubTerpilih] = useState(nilai?.subCategoryId ?? '');
   const [sat, setSat] = useState(nilai?.unitId ?? '');
+  const [kode, setKode] = useState(nilai?.code ?? '');
 
   // Yang dibuat lewat tombol "Baru" disimpan terpisah lalu digabung, bukan
   // menimpa daftar dari server. Dengan begitu daftar yang disegarkan server
@@ -446,6 +450,21 @@ export function FormItem({
   const gantiKategori = (v: string) => {
     setKat(v);
     setSubTerpilih('');
+    if (!nilai) setKode('');
+  };
+
+  // Barang baru langsung mendapat nomor berikutnya begitu departemennya
+  // dipilih; kodenya tetap bisa diubah tangan. Saat mengubah barang, kode
+  // lama dibiarkan — mengganti kode diam-diam hanya karena departemennya
+  // dipindah akan memutus kebiasaan orang mencarinya.
+  const usulan = (subId: string) => usulKodeBarang(subId, semuaSub, barang);
+  const gantiSub = (v: string) => {
+    setSubTerpilih(v);
+    if (nilai) return;
+    // Sub kategori yang baru dibuat lewat "+ Baru" belum ada di semuaSub pada
+    // saat ini; kodenya sudah diisi oleh pembuatnya di bawah.
+    const u = usulan(v);
+    if (u || !v) setKode(u);
   };
 
   /*
@@ -469,6 +488,7 @@ export function FormItem({
     setKat('');
     setSubTerpilih('');
     setSat('');
+    setKode('');
   }, [state, nilai]);
 
   const opsiSub: PickerOption[] = useMemo(() => opsi(subTersedia), [subTersedia]);
@@ -478,9 +498,22 @@ export function FormItem({
       {nilai && <input type="hidden" name="id" value={nilai.id} />}
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="label" htmlFor="it-code">Kode barang</label>
-          <input id="it-code" name="code" className="input font-mono" placeholder="CHEM-01"
-            defaultValue={nilai?.code} autoCapitalize="off" spellCheck={false} required />
+          <div className="flex items-baseline justify-between gap-2">
+            <label className="label" htmlFor="it-code">Kode barang</label>
+            {/* Dialog ubah tidak membawa daftar kode (satu salinan per baris
+                tabel terlalu berat), jadi tombolnya hanya ada saat menambah. */}
+            {subTerpilih && barang.length > 0 && (
+              <button type="button" className="text-xs font-medium text-brand-600 hover:underline"
+                onClick={() => setKode(usulan(subTerpilih))}
+                title="Nomor berikutnya mengikuti kode barang yang sudah ada di departemen ini">
+                Nomor otomatis
+              </button>
+            )}
+          </div>
+          <input id="it-code" name="code" className="input font-mono"
+            placeholder={nilai ? 'HK-001' : 'Otomatis'}
+            value={kode} onChange={(e) => setKode(e.target.value)}
+            autoCapitalize="off" spellCheck={false} required={Boolean(nilai)} />
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="it-name">Nama barang</label>
@@ -517,7 +550,7 @@ export function FormItem({
           noun="sub kategori"
           options={opsiSub}
           value={subTerpilih}
-          onChange={setSubTerpilih}
+          onChange={gantiSub}
           required
           disabled={!kat}
           placeholder={kat ? '— Pilih sub kategori —' : '— Pilih kategorinya dulu —'}
@@ -525,7 +558,10 @@ export function FormItem({
           alasanTakBisaBuat="pilih kategorinya dulu"
           buat={async (code, nama) => {
             const hasil = await buatSubKategoriCepat(kat, code, nama);
-            if (hasil.ok) setSubBaru((d) => [...d, { ...hasil.item, categoryId: kat }]);
+            if (hasil.ok) {
+              setSubBaru((d) => [...d, { ...hasil.item, categoryId: kat }]);
+              if (!nilai) setKode(kodeBerikutnya(hasil.item.code, barang.map((b) => b.code)));
+            }
             return hasil;
           }}
           contohKode="HK"
