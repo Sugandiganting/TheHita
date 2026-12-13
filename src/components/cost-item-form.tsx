@@ -32,6 +32,7 @@ export type NilaiItemProyek = {
   id: string;
   name: string;
   quantity: number;
+  satuan: string | null;
   unitPrice: number;
   markupPct: number;
   plannedDate: string;
@@ -88,7 +89,7 @@ export function CostItemForm({
           defaultValue={nilai?.name} required />
       </div>
 
-      <div className="grid grid-cols-[5rem_1fr_5.5rem] gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor={`${awalan}-qty`}>Qty</label>
           <input
@@ -101,6 +102,14 @@ export function CostItemForm({
             required
           />
         </div>
+        <div>
+          <label className="label" htmlFor={`${awalan}-satuan`}>Satuan</label>
+          <input id={`${awalan}-satuan`} name="satuan" className="input" placeholder="Pcs"
+            defaultValue={nilai?.satuan ?? ''} />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-[1fr_5.5rem] gap-3">
         <div className="min-w-0">
           <label className="label" htmlFor={`${awalan}-price`}>Harga perkiraan (Rp)</label>
           <MoneyInput id={`${awalan}-price`} name="unitPrice" placeholder="2.500.000"

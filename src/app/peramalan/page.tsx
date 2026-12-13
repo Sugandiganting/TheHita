@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import { STATUS_MEMOTONG_KAS } from '@/lib/proyek';
 import Link from 'next/link';
 import { prisma } from '@/lib/db';
-import { buildForecast, toProjectPlan, type ForecastMethod } from '@/lib/forecast';
+import { buildForecast, skalaRencana, toProjectPlan, type ForecastMethod } from '@/lib/forecast';
+import { bacaPembagian, labelPemilik, porsiProyek } from '@/lib/proyek-bersama';
 import { getCashBalance, getHistoryWindow, getMonthlyActuals } from '@/lib/queries';
 import { addMonths, currentPeriod } from '@/lib/period';
 import { formatNumber, formatPeriod, formatPeriodShort, formatRupiah } from '@/lib/format';
@@ -38,12 +39,18 @@ export default async function PeramalanPage({ searchParams }: { searchParams: Pr
     }),
   ]);
 
-  const scopedProjects = allProjects.filter((p) => !unitIds || unitIds.includes(p.unitId));
+  // Proyek yang ditanggung bersama ikut di cabang penanggungnya, sebesar
+  // bagian cabang itu; proyek satu cabang hanya di cabangnya sendiri.
+  const kodeDilihat = unitIds ? units.filter((u) => unitIds.includes(u.id)).map((u) => u.code) : null;
+  const porsiPer = new Map(allProjects.map((p) => [
+    p.id, porsiProyek({ unitCode: p.unit.code, pembagian: bacaPembagian(p.pembagian) }, kodeDilihat),
+  ]));
+  const scopedProjects = allProjects.filter((p) => (porsiPer.get(p.id) ?? 0) > 0);
   const projectOptions = scopedProjects.map((p) => ({
     id: p.id,
     name: p.name,
-    unitCode: p.unit.code,
-    totalCost: p.items.reduce((s, i) => s + i.amount, 0),
+    unitCode: labelPemilik(p.unit.code, bacaPembagian(p.pembagian)),
+    totalCost: p.items.reduce((s, i) => s + i.amount, 0) * (porsiPer.get(p.id) ?? 1),
   }));
 
   // Secara bawaan semua proyek aktif ikut dihitung.
@@ -88,7 +95,7 @@ export default async function PeramalanPage({ searchParams }: { searchParams: Pr
 
   const activePlans = scopedProjects
     .filter((p) => selectedProjectIds.includes(p.id))
-    .map(toProjectPlan);
+    .map((p) => skalaRencana(toProjectPlan(p), porsiPer.get(p.id) ?? 1));
 
   const result = buildForecast(history, activePlans, {
     startPeriod: start,

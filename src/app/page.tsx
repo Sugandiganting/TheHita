@@ -3,7 +3,8 @@ import { STATUS_MEMOTONG_KAS } from '@/lib/proyek';
 import { Suspense } from 'react';
 import { prisma } from '@/lib/db';
 import { getCashBalance, getHistoryWindow, getMonthlyActuals, getProfitLoss, getUnitPerformance } from '@/lib/queries';
-import { buildForecast, toProjectPlan } from '@/lib/forecast';
+import { buildForecast, skalaRencana, toProjectPlan } from '@/lib/forecast';
+import { bacaPembagian, porsiProyek } from '@/lib/proyek-bersama';
 import { addMonths, currentPeriod } from '@/lib/period';
 import { formatPeriod, formatRupiah, formatPercent } from '@/lib/format';
 import { UNIT_TYPE_LABEL } from '@/lib/accounting';
@@ -221,16 +222,28 @@ async function ForecastTeaser({ unitIds }: { unitIds: string[] | null }) {
   }
 
   const start = currentPeriod();
-  const [history, projects, openingCash] = await Promise.all([
+  const [history, projects, openingCash, kodeDilihat] = await Promise.all([
     getMonthlyActuals(window.from, window.to, unitIds),
+    // Semua cabang: proyek yang ditanggung bersama ikut dihitung sebesar
+    // bagian cabang yang sedang dilihat.
     prisma.project.findMany({
-      where: { status: { in: [...STATUS_MEMOTONG_KAS] }, ...(unitIds ? { unitId: { in: unitIds } } : {}) },
-      include: { items: { include: { pembayaran: { select: { amount: true } }, addendum: { select: { status: true } } } } },
+      where: { status: { in: [...STATUS_MEMOTONG_KAS] } },
+      include: {
+        items: { include: { pembayaran: { select: { amount: true } }, addendum: { select: { status: true } } } },
+        unit: { select: { code: true } },
+      },
     }),
     getCashBalance(addMonths(start, -1), unitIds),
+    unitIds
+      ? prisma.businessUnit.findMany({ where: { id: { in: unitIds } }, select: { code: true } }).then((u) => u.map((x) => x.code))
+      : Promise.resolve(null),
   ]);
+  const plans = projects.flatMap((p) => {
+    const porsi = porsiProyek({ unitCode: p.unit.code, pembagian: bacaPembagian(p.pembagian) }, kodeDilihat);
+    return porsi > 0 ? [skalaRencana(toProjectPlan(p), porsi)] : [];
+  });
 
-  const result = buildForecast(history, projects.map(toProjectPlan), {
+  const result = buildForecast(history, plans, {
     startPeriod: start,
     horizonMonths: 24,
     method: 'WEIGHTED',

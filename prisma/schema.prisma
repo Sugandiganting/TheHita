@@ -197,6 +197,12 @@ model Project {
   /// diketahui. Hanya mengisi isian item; tiap item menyimpan mark up-nya sendiri.
   markupPct Float @default(0)
 
+  /// Proyek yang ditanggung beberapa cabang bersama, mis. laptop untuk
+  /// Management: JSON [{"scope":"THU+IGYT","persen":50},{"scope":"THL+SKR","persen":50}].
+  /// null = milik `unitId` sepenuhnya. Untuk proyek bersama, `unitId` hanyalah
+  /// cabang pencatat (cabang pertama di pembagian). Lihat src/lib/proyek-bersama.ts.
+  pembagian String?
+
   unit          BusinessUnit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
   items         ProjectCostItem[]
   riwayatStatus ProjectStatusLog[]
@@ -223,6 +229,8 @@ model ProjectCostItem {
   /// Mark up (%) di atas harga perkiraan, cadangan karena harga pastinya belum
   /// diketahui. 0 untuk item lama.
   markupPct   Float    @default(0)
+  /// Satuan jumlahnya (Pcs, Roll, Hari). Hanya keterangan; kosong pada item lama.
+  satuan      String?
   /// Total = jumlah × harga satuan × (1 + mark up). Disimpan, karena inilah
   /// yang dipakai peramalan dan rencana kas sebagai uang yang akan keluar.
   amount      Float

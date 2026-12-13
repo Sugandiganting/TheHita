@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { bacaPembagian, teksPembagian } from '@/lib/proyek-bersama';
 import { prisma } from '@/lib/db';
 import { formatDate, formatRupiah } from '@/lib/format';
 import {
@@ -27,7 +28,9 @@ const KELOMPOK: KelompokProyek[] = ['PENGAJUAN', 'BERJALAN', 'SELESAI', 'MANGKRA
 
 export default async function ProyekPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
-  const bolehKelola = (await hakSaya()).has('proyek.kelola');
+  const hak = await hakSaya();
+  const bolehKelola = hak.has('proyek.kelola');
+  const bolehImpor = hak.has('proyek.impor');
   const mentah = Array.isArray(params.kelompok) ? params.kelompok[0] : params.kelompok;
   const dipilih = KELOMPOK.find((k) => k === mentah) ?? null;
   const semua = await prisma.project.findMany({
@@ -48,10 +51,11 @@ export default async function ProyekPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title="Proyek & belanja modal"
         description="Rencanakan proyek besar seperti penambahan kamar, lalu lihat dampaknya terhadap kas di menu Peramalan."
-        action={bolehKelola ? (
-          <Link href="/proyek/baru" className="btn-primary">
-            Proyek baru
-          </Link>
+        action={bolehKelola || bolehImpor ? (
+          <div className="flex flex-wrap gap-2">
+            {bolehImpor && <Link href="/proyek/impor" className="btn-secondary">Impor dari Excel</Link>}
+            {bolehKelola && <Link href="/proyek/baru" className="btn-primary">Proyek baru</Link>}
+          </div>
         ) : undefined}
       />
 
@@ -109,7 +113,9 @@ export default async function ProyekPage({ searchParams }: { searchParams: Promi
                       {p.name}
                     </Link>
                     <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <Badge tone="brand">{p.unit.code}</Badge>
+                      {p.pembagian
+                        ? <Badge tone="blue">Bersama · {teksPembagian(bacaPembagian(p.pembagian) ?? [])}</Badge>
+                        : <Badge tone="brand">{p.unit.code}</Badge>}
                       <Badge tone={STATUS_TONE[status]}>
                         {LABEL_STATUS_PROYEK[status]}
                       </Badge>

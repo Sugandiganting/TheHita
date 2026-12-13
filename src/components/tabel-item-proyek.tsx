@@ -10,6 +10,7 @@ export type ItemProyekTabel = {
   id: string;
   name: string;
   quantity: number;
+  satuan: string | null;
   unitPrice: number | null;
   markupPct: number;
   amount: number;
@@ -77,7 +78,10 @@ export function TabelItemProyek({
                 </span>
               </td>
               <td className="td whitespace-nowrap">{formatDate(item.plannedDate)}</td>
-              <td className="td num">{item.quantity.toLocaleString('id-ID')}</td>
+              <td className="td num whitespace-nowrap">
+                {item.quantity.toLocaleString('id-ID')}
+                {item.satuan && <span className="ml-1 text-xs text-slate-500">{item.satuan}</span>}
+              </td>
               <td className="td num whitespace-nowrap">{formatRupiah(hargaSatuanItem(item))}</td>
               <td className="td num whitespace-nowrap font-medium">
                 {formatRupiah(item.amount)}
@@ -146,6 +150,7 @@ export function TabelItemProyek({
                             id: item.id,
                             name: item.name,
                             quantity: item.quantity,
+                            satuan: item.satuan,
                             unitPrice: hargaSatuanItem(item),
                             markupPct: item.markupPct,
                             plannedDate: toDateInput(item.plannedDate),

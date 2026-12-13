@@ -7,6 +7,11 @@ import { deleteProject, saveProject, type ActionState } from '@/app/actions';
 import { formatRupiah } from '@/lib/format';
 import { monthlyInstallment } from '@/lib/forecast';
 import { MoneyInput } from './money-input';
+import { PilihBanyak } from './pilih-banyak';
+import {
+  PEMBAGIAN_MANAGEMENT, UNIT_BERSAMA, normalScope, periksaPembagian, porsiCabang, tulisPembagian, urutCabang,
+  type Pembagian,
+} from '@/lib/proyek-bersama';
 
 const initial: ActionState = { ok: false, message: '' };
 
@@ -27,7 +32,73 @@ export type ProjectFormValues = {
   upliftExpenseMonthly?: number;
   upliftStartDate?: string;
   markupPct?: number;
+  /** Diisi bila proyek ditanggung beberapa cabang bersama. */
+  pembagian?: Pembagian | null;
 };
+
+type BarisBagian = { cabang: string[]; persen: string };
+
+/**
+ * Isian penanggung proyek bersama: tiap baris satu kelompok cabang beserta
+ * persennya. Bawaannya sama dengan gaji Management — separuh THU+IGYT,
+ * separuh THL+SKR — bila cabang-cabang itu ada.
+ */
+function IsianPembagian({ kode, awal }: { kode: string[]; awal: Pembagian | null | undefined }) {
+  const bawaan = awal ?? (PEMBAGIAN_MANAGEMENT.every((b) => b.scope.split('+').every((c) => kode.includes(c)))
+    ? PEMBAGIAN_MANAGEMENT : null);
+  const [baris, setBaris] = useState<BarisBagian[]>(
+    bawaan
+      ? bawaan.map((b) => ({ cabang: b.scope.split('+'), persen: String(b.persen).replace('.', ',') }))
+      : [{ cabang: [], persen: '50' }, { cabang: [], persen: '50' }],
+  );
+  const pembagian: Pembagian = baris.map((b) => ({
+    scope: normalScope(b.cabang.join('+')),
+    persen: Number(b.persen.replace(',', '.')) || 0,
+  }));
+  const salah = periksaPembagian(pembagian, kode);
+  const porsi = salah ? null : porsiCabang(pembagian);
+  const ubah = (i: number, isi: Partial<BarisBagian>) =>
+    setBaris((d) => d.map((b, j) => (j === i ? { ...b, ...isi } : b)));
+
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 sm:col-span-2">
+      <input type="hidden" name="pembagian" value={tulisPembagian(pembagian)} />
+      <p className="text-xs text-slate-600">
+        Biaya dibagi ke kelompok cabang di bawah ini, lalu rata ke cabang di dalam kelompoknya.
+        Dipakai peramalan per cabang. Rencana kas gabungan tetap menghitung proyeknya penuh.
+      </p>
+      {baris.map((b, i) => (
+        <div key={i} className="grid grid-cols-[1fr_5.5rem_auto] items-end gap-2">
+          <div>
+            {i === 0 && <span className="label">Kelompok cabang</span>}
+            <PilihBanyak id={`p-bagian-${i}`} pilihan={urutCabang(kode)} nilai={b.cabang}
+              onChange={(v) => ubah(i, { cabang: v })} semuaLabel="— pilih cabang —" />
+          </div>
+          <div>
+            {i === 0 && <label className="label" htmlFor={`p-persen-${i}`}>Persen</label>}
+            <input id={`p-persen-${i}`} inputMode="decimal" className="input" value={b.persen}
+              onChange={(e) => ubah(i, { persen: e.target.value })} aria-label="Persen" />
+          </div>
+          <button type="button" className="mb-2 text-xs text-slate-400 hover:text-red-600 disabled:invisible"
+            disabled={baris.length <= 1} onClick={() => setBaris((d) => d.filter((_, j) => j !== i))}>
+            Hapus
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="text-xs font-medium text-brand-600 hover:underline"
+          onClick={() => setBaris((d) => [...d, { cabang: [], persen: '' }])}>
+          + Tambah kelompok
+        </button>
+        {salah
+          ? <span className="text-xs text-red-600">{salah}</span>
+          : <span className="text-xs text-slate-500">
+              Per cabang: {urutCabang([...porsi!.keys()]).map((k) => [k, porsi!.get(k)!] as const).map(([k, v]) => `${k} ${Math.round(v * 10000) / 100}%`).join(' · ')}
+            </span>}
+      </div>
+    </div>
+  );
+}
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -54,6 +125,7 @@ export function ProjectForm({
   const [fundingAmount, setFundingAmount] = useState(String(values.fundingAmount ?? ''));
   const [rate, setRate] = useState(String(values.loanRatePct ?? 11));
   const [tenor, setTenor] = useState(String(values.loanTenorMonths ?? 60));
+  const [unitPilih, setUnitPilih] = useState(values.pembagian ? UNIT_BERSAMA : (values.unitId ?? ''));
 
   const principal = Number(fundingAmount.replace(/[^\d]/g, '')) || 0;
   const installment =
@@ -77,19 +149,22 @@ export function ProjectForm({
         </div>
         <div>
           <label className="label" htmlFor="p-unit">Unit usaha</label>
-          <select id="p-unit" name="unitId" className="input" defaultValue={values.unitId} required>
+          <select id="p-unit" name="unitId" className="input" value={unitPilih}
+            onChange={(e) => setUnitPilih(e.target.value)} required>
             <option value="">— Pilih unit —</option>
             {units.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code} — {u.name}
               </option>
             ))}
+            <option value={UNIT_BERSAMA}>Bersama beberapa cabang (mis. Management)</option>
           </select>
         </div>
         <div>
           <label className="label" htmlFor="p-start">Tanggal mulai</label>
           <input id="p-start" name="startDate" type="date" className="input" defaultValue={values.startDate} required />
         </div>
+        {unitPilih === UNIT_BERSAMA && <IsianPembagian kode={units.map((u) => u.code)} awal={values.pembagian} />}
         <div>
           <label className="label" htmlFor="p-end">Target selesai</label>
           <input id="p-end" name="endDate" type="date" className="input" defaultValue={values.endDate} />

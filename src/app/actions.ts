@@ -30,6 +30,9 @@ import { PENGULANGAN, setelahDilunasi, type Pengulangan } from '@/lib/kewajiban'
 import { randomBytes } from 'node:crypto';
 import { normalKode, normalNama, periksaItem, pesanKembar } from '@/lib/barang';
 import { usulKodeBarang } from '@/lib/kode-barang';
+import {
+  UNIT_BERSAMA, bacaPembagian, cabangPencatat, periksaPembagian, tulisPembagian,
+} from '@/lib/proyek-bersama';
 import { CABANG_SAJA } from '@/lib/penampung-master';
 import { cocokKataSandi, sidikKataSandi } from '@/lib/auth';
 import { NAMA_KUKI, UMUR_SESI_HARI, buatToken } from '@/lib/sesi';
@@ -455,7 +458,7 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
   if (tanpaHak) return fail(tanpaHak);
   const id = String(formData.get('id') ?? '');
   const name = String(formData.get('name') ?? '').trim();
-  const unitId = String(formData.get('unitId') ?? '');
+  let unitId = String(formData.get('unitId') ?? '');
   const startDate = String(formData.get('startDate') ?? '');
   const endDate = String(formData.get('endDate') ?? '');
   const description = String(formData.get('description') ?? '').trim();
@@ -471,6 +474,18 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
 
   if (!name) return fail('Nama proyek wajib diisi.');
   if (markupPct === null) return fail('Mark up bawaan diisi persen 0 sampai 1000, misalnya 10.');
+
+  // Ditanggung bersama: unitId menjadi cabang pencatat, pembagiannya disimpan.
+  let pembagian: string | null = null;
+  if (unitId === UNIT_BERSAMA) {
+    const bagian = bacaPembagian(String(formData.get('pembagian') ?? ''));
+    if (!bagian) return fail('Isi pembagian penanggungnya: cabang dan persennya.');
+    const cabang = await prisma.businessUnit.findMany({ where: CABANG_SAJA, select: { id: true, code: true } });
+    const salah = periksaPembagian(bagian, cabang.map((c) => c.code));
+    if (salah) return fail(salah);
+    unitId = cabang.find((c) => c.code === cabangPencatat(bagian))!.id;
+    pembagian = tulisPembagian(bagian);
+  }
   if (!unitId) return fail('Unit usaha wajib dipilih.');
   if (!startDate) return fail('Tanggal mulai wajib diisi.');
   if (fundingAmount > 0 && !fundingDate) return fail('Isi tanggal pencairan dana.');
@@ -496,6 +511,7 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
     upliftExpenseMonthly,
     upliftStartDate: upliftStartDate ? parseDate(upliftStartDate) : null,
     markupPct,
+    pembagian,
   };
 
   const project = id
@@ -512,9 +528,10 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
 
 /** Isian item biaya proyek yang sudah dibaca dan diperiksa. */
 async function bacaItemProyek(formData: FormData): Promise<
-  { salah: string } | { data: { name: string; quantity: number; unitPrice: number; markupPct: number; amount: number; plannedDate: Date; accountId: string } }
+  { salah: string } | { data: { name: string; quantity: number; satuan: string | null; unitPrice: number; markupPct: number; amount: number; plannedDate: Date; accountId: string } }
 > {
   const name = String(formData.get('name') ?? '').trim();
+  const satuan = String(formData.get('satuan') ?? '').trim() || null;
   const quantity = bacaJumlah(String(formData.get('quantity') ?? ''));
   const unitPrice = parseAmount(formData.get('unitPrice'));
   const markupPct = bacaMarkup(String(formData.get('markupPct') ?? ''));
@@ -531,7 +548,7 @@ async function bacaItemProyek(formData: FormData): Promise<
 
   return {
     data: {
-      name, quantity, unitPrice, markupPct,
+      name, quantity, satuan, unitPrice, markupPct,
       amount: totalItemProyek(quantity, unitPrice, markupPct),
       plannedDate: parseDate(plannedDate),
       accountId,

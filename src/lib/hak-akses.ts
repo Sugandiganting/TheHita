@@ -16,6 +16,7 @@ import type { AksiProyek, AksiTambahan } from './proyek';
 /** Hak proyek: langkah-langkah alur persetujuan dan pencatatan realisasi. */
 const HAK_PROYEK = [
   { kode: 'proyek.kelola', sub: 'Data proyek', label: 'Buat & ubah proyek', keterangan: 'Membuat, mengubah, dan menghapus proyek serta item biayanya.' },
+  { kode: 'proyek.impor', sub: 'Data proyek', label: 'Impor proyek dari Excel', keterangan: 'Mengimpor proyek baru beserta itemnya dari template Excel, sebagai Draft.' },
   { kode: 'proyek.ajukan', sub: 'Persetujuan', label: 'Submit Proposal', keterangan: 'Mengajukan proyek atau item tambahan (Draft → Proposed).' },
   { kode: 'proyek.setujui_rencana', sub: 'Persetujuan', label: 'Approve Plan', keterangan: 'Menyetujui rencana (Proposed → Funding Review).' },
   { kode: 'proyek.setujui_dana', sub: 'Persetujuan', label: 'Approve Funding', keterangan: 'Menyetujui dana (Funding Review → Approved).' },

@@ -10,6 +10,7 @@ import { HapusTambahanTombol, ProjectApproval } from '@/components/project-appro
 import { monthlyInstallment } from '@/lib/forecast';
 import { HapusProyekTombol, ProjectForm } from '@/components/project-form';
 import { CostItemForm } from '@/components/cost-item-form';
+import { bacaPembagian, teksPembagian } from '@/lib/proyek-bersama';
 import { TabelItemProyek } from '@/components/tabel-item-proyek';
 import { hakSaya } from '@/lib/hak-akses-server';
 import { Alert, Badge, Card, PageHeader, SectionTitle, StatCard } from '@/components/ui';
@@ -61,6 +62,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
 
   // Rencana awal, dan item yang berlaku: rencana awal ditambah item tambahan
   // yang pengajuannya sudah Approved. Angka di kartu atas memakai yang berlaku.
+  const pembagian = bacaPembagian(project.pembagian);
   const rencanaAwal = project.items.filter((i) => i.addendumId === null);
   const berlaku = project.items.filter(itemBerlaku);
   const items = berlaku.map((i) => ({ ...i, real: rekapRealisasiItem(i, i.pembayaran) }));
@@ -96,7 +98,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
     <>
       <PageHeader
         title={project.name}
-        description={`${project.unit.code} — ${project.unit.name} · Mulai ${formatDate(project.startDate)}`}
+        description={`${pembagian ? `Ditanggung bersama: ${teksPembagian(pembagian)}` : `${project.unit.code} — ${project.unit.name}`} · Mulai ${formatDate(project.startDate)}`}
         action={
           <div className="flex gap-2">
             <Link href="/peramalan" className="btn-secondary">
@@ -277,6 +279,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
                 upliftExpenseMonthly: project.upliftExpenseMonthly,
                 upliftStartDate: project.upliftStartDate ? toDateInput(project.upliftStartDate) : '',
                 markupPct: project.markupPct,
+                pembagian,
               }}
             />
             ) : (

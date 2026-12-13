@@ -90,6 +90,7 @@ CREATE TABLE "Project" (
     "upliftExpenseMonthly" REAL NOT NULL DEFAULT 0,
     "upliftStartDate" DATETIME,
     "markupPct" REAL NOT NULL DEFAULT 0,
+    "pembagian" TEXT,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL,
     CONSTRAINT "Project_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "BusinessUnit" ("id") ON DELETE CASCADE ON UPDATE CASCADE
@@ -104,6 +105,7 @@ CREATE TABLE "ProjectCostItem" (
     "quantity" REAL NOT NULL DEFAULT 1,
     "unitPrice" REAL,
     "markupPct" REAL NOT NULL DEFAULT 0,
+    "satuan" TEXT,
     "amount" REAL NOT NULL,
     "plannedDate" DATETIME NOT NULL,
     "paid" BOOLEAN NOT NULL DEFAULT false,
