@@ -1,10 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bacaJumlah, hargaSatuanItem, totalItemProyek } from '../src/lib/proyek.ts';
+import { bacaJumlah, bacaMarkup, hargaSatuanItem, nilaiMarkup, totalItemProyek } from '../src/lib/proyek.ts';
 
 test('total item = jumlah × harga satuan', () => {
   assert.equal(totalItemProyek(4, 2_500_000), 10_000_000);
   assert.equal(totalItemProyek(1.5, 1_000_001), 1_500_001.5);
+});
+
+test('mark up menambah anggaran di atas qty × harga perkiraan', () => {
+  // Pipa 1 Inch di Excel proyek: =G3*E3*(1+10%).
+  assert.equal(totalItemProyek(4, 60_000, 10), 264_000);
+  assert.equal(nilaiMarkup(4, 60_000, 10), 24_000);
+  assert.equal(totalItemProyek(9, 25_000, 10), 247_500);
+  assert.equal(totalItemProyek(2, 100_000, 0), 200_000);
+  assert.equal(nilaiMarkup(2, 100_000, 0), 0);
+});
+
+test('isian mark up: kosong berarti 0, minus dan teks ditolak', () => {
+  assert.equal(bacaMarkup(''), 0);
+  assert.equal(bacaMarkup('10'), 10);
+  assert.equal(bacaMarkup('7,5'), 7.5);
+  assert.equal(bacaMarkup('10%'), 10);
+  assert.equal(bacaMarkup('0'), 0);
+  assert.equal(bacaMarkup('-5'), null);
+  assert.equal(bacaMarkup('sepuluh'), null);
 });
 
 test('item lama tanpa harga satuan memakai nominalnya', () => {

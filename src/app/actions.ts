@@ -18,7 +18,7 @@ import {
 import { formatPeriod, formatRupiahShort } from '@/lib/format';
 import {
   AKSI_PROYEK, AKSI_TAMBAHAN, LABEL_STATUS_PROYEK, bacaJumlah, itemBaruLewatTambahan, itemBerlaku, realisasiDibuka,
-  statusEfektif, statusTambahan, totalItemProyek, type AksiProyek, type AksiTambahan,
+  statusEfektif, statusTambahan, totalItemProyek, bacaMarkup, type AksiProyek, type AksiTambahan,
 } from '@/lib/proyek';
 import { toPeriod } from '@/lib/period';
 import { MUSIM_BAWAAN, NAMA_BULAN } from '@/lib/musim';
@@ -467,8 +467,10 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
   const upliftRevenueMonthly = parseAmount(formData.get('upliftRevenueMonthly'));
   const upliftExpenseMonthly = parseAmount(formData.get('upliftExpenseMonthly'));
   const upliftStartDate = String(formData.get('upliftStartDate') ?? '');
+  const markupPct = bacaMarkup(String(formData.get('markupPct') ?? ''));
 
   if (!name) return fail('Nama proyek wajib diisi.');
+  if (markupPct === null) return fail('Mark up bawaan diisi persen 0 sampai 1000, misalnya 10.');
   if (!unitId) return fail('Unit usaha wajib dipilih.');
   if (!startDate) return fail('Tanggal mulai wajib diisi.');
   if (fundingAmount > 0 && !fundingDate) return fail('Isi tanggal pencairan dana.');
@@ -493,6 +495,7 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
     upliftRevenueMonthly,
     upliftExpenseMonthly,
     upliftStartDate: upliftStartDate ? parseDate(upliftStartDate) : null,
+    markupPct,
   };
 
   const project = id
@@ -509,25 +512,27 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
 
 /** Isian item biaya proyek yang sudah dibaca dan diperiksa. */
 async function bacaItemProyek(formData: FormData): Promise<
-  { salah: string } | { data: { name: string; quantity: number; unitPrice: number; amount: number; plannedDate: Date; accountId: string } }
+  { salah: string } | { data: { name: string; quantity: number; unitPrice: number; markupPct: number; amount: number; plannedDate: Date; accountId: string } }
 > {
   const name = String(formData.get('name') ?? '').trim();
   const quantity = bacaJumlah(String(formData.get('quantity') ?? ''));
   const unitPrice = parseAmount(formData.get('unitPrice'));
+  const markupPct = bacaMarkup(String(formData.get('markupPct') ?? ''));
   const plannedDate = String(formData.get('plannedDate') ?? '');
   const accountId = String(formData.get('accountId') ?? '');
 
   if (!name) return { salah: 'Nama item biaya wajib diisi.' };
   if (quantity <= 0) return { salah: 'Jumlah harus lebih besar dari nol.' };
   if (unitPrice <= 0) return { salah: 'Harga satuan harus lebih besar dari nol.' };
+  if (markupPct === null) return { salah: 'Mark up diisi persen 0 sampai 1000, misalnya 10. Kosongkan bila tidak ada.' };
   if (!plannedDate) return { salah: 'Jadwal pembayaran wajib diisi.' };
   const salahAkun = await periksaAkunProyek(accountId);
   if (salahAkun) return { salah: salahAkun };
 
   return {
     data: {
-      name, quantity, unitPrice,
-      amount: totalItemProyek(quantity, unitPrice),
+      name, quantity, unitPrice, markupPct,
+      amount: totalItemProyek(quantity, unitPrice, markupPct),
       plannedDate: parseDate(plannedDate),
       accountId,
     },

@@ -193,11 +193,15 @@ model Project {
   upliftExpenseMonthly Float     @default(0)
   upliftStartDate      DateTime?
 
-  unit    BusinessUnit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
-  items   ProjectCostItem[]
+  /// Mark up bawaan (%) untuk item baru: cadangan karena harga pastinya belum
+  /// diketahui. Hanya mengisi isian item; tiap item menyimpan mark up-nya sendiri.
+  markupPct Float @default(0)
+
+  unit          BusinessUnit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  items         ProjectCostItem[]
   riwayatStatus ProjectStatusLog[]
-  tambahan ProjectAddendum[]
-  entries JournalEntry[]
+  tambahan      ProjectAddendum[]
+  entries       JournalEntry[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -216,8 +220,11 @@ model ProjectCostItem {
   quantity    Float    @default(1)
   /// Harga satuan. null pada item lama: harganya dianggap sama dengan nominalnya.
   unitPrice   Float?
-  /// Total = jumlah × harga satuan. Disimpan, karena inilah yang dipakai
-  /// peramalan dan rencana kas sebagai uang yang akan keluar.
+  /// Mark up (%) di atas harga perkiraan, cadangan karena harga pastinya belum
+  /// diketahui. 0 untuk item lama.
+  markupPct   Float    @default(0)
+  /// Total = jumlah × harga satuan × (1 + mark up). Disimpan, karena inilah
+  /// yang dipakai peramalan dan rencana kas sebagai uang yang akan keluar.
   amount      Float
   plannedDate DateTime
   /// Tanda "Lunas" lama, dari sebelum realisasi dicatat per pembayaran. Item
@@ -402,10 +409,10 @@ model BudgetKind {
 }
 
 model BudgetLine {
-  id        String  @id @default(cuid())
+  id        String    @id @default(cuid())
   budgetId  String
   accountId String
-  amount    Float   @default(0)
+  amount    Float     @default(0)
   /// Perkiraan tanggal belanja, diisi selagi RAB masih draf.
   ///
   /// Dipakai rancangan kas mingguan untuk menempatkan rencana belanja ini pada
@@ -443,13 +450,13 @@ model BudgetLine {
 /// dua kali; RAB Purchasing justru harus boleh, karena beberapa barang bisa
 /// bermuara ke akun yang sama. Dua aturan itu tidak bisa hidup di satu indeks.
 model BudgetItemLine {
-  id        String  @id @default(cuid())
+  id        String    @id @default(cuid())
   budgetId  String
   itemId    String
   /// Jumlah yang direncanakan, dalam satuan barangnya.
-  quantity  Float   @default(0)
+  quantity  Float     @default(0)
   /// Harga satuan yang diperkirakan.
-  unitPrice Float   @default(0)
+  unitPrice Float     @default(0)
   /// Perkiraan tanggal belanja, diisi selagi RAB masih draf.
   ///
   /// Dipakai rancangan kas mingguan untuk menempatkan rencana belanja ini pada
@@ -473,9 +480,9 @@ model BudgetItemLine {
   realDone      Boolean   @default(false)
   realNotes     String?
 
-  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  budget     Budget          @relation(fields: [budgetId], references: [id], onDelete: Cascade)
   pembayaran BudgetPayment[]
-  item   Item   @relation(fields: [itemId], references: [id])
+  item       Item            @relation(fields: [itemId], references: [id])
 
   @@unique([budgetId, itemId])
   @@index([budgetId])

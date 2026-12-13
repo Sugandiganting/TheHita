@@ -26,6 +26,7 @@ export type ProjectFormValues = {
   upliftRevenueMonthly?: number;
   upliftExpenseMonthly?: number;
   upliftStartDate?: string;
+  markupPct?: number;
 };
 
 function SubmitButton() {
@@ -92,6 +93,15 @@ export function ProjectForm({
         <div>
           <label className="label" htmlFor="p-end">Target selesai</label>
           <input id="p-end" name="endDate" type="date" className="input" defaultValue={values.endDate} />
+        </div>
+        <div>
+          <label className="label" htmlFor="p-markup">Mark up bawaan item (%)</label>
+          <input id="p-markup" name="markupPct" inputMode="decimal" className="input"
+            defaultValue={values.markupPct ? String(values.markupPct).replace('.', ',') : ''} placeholder="10" />
+          <p className="mt-1 text-xs text-slate-500">
+            Cadangan karena harga pasti belum diketahui. Terisi sendiri di setiap item baru dan bisa
+            diubah per item. Item yang sudah ada tidak ikut berubah.
+          </p>
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="p-desc">Catatan</label>

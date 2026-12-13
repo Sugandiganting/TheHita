@@ -11,6 +11,7 @@ export type ItemProyekTabel = {
   name: string;
   quantity: number;
   unitPrice: number | null;
+  markupPct: number;
   amount: number;
   plannedDate: Date;
   paid: boolean;
@@ -55,8 +56,8 @@ export function TabelItemProyek({
             <th className="th">Item</th>
             <th className="th">Jadwal bayar</th>
             <th className="th num">Qty</th>
-            <th className="th num">Harga satuan</th>
-            <th className="th num">Total</th>
+            <th className="th num">Harga perkiraan</th>
+            <th className="th num">Anggaran</th>
             {realisasi && <th className="th num">Realisasi</th>}
             {realisasi && <th className="th num">Selisih</th>}
             {realisasi && <th className="th">Status</th>}
@@ -78,7 +79,14 @@ export function TabelItemProyek({
               <td className="td whitespace-nowrap">{formatDate(item.plannedDate)}</td>
               <td className="td num">{item.quantity.toLocaleString('id-ID')}</td>
               <td className="td num whitespace-nowrap">{formatRupiah(hargaSatuanItem(item))}</td>
-              <td className="td num whitespace-nowrap font-medium">{formatRupiah(item.amount)}</td>
+              <td className="td num whitespace-nowrap font-medium">
+                {formatRupiah(item.amount)}
+                {item.markupPct > 0 && (
+                  <span className="block text-[11px] font-normal text-slate-500">
+                    termasuk mark up {item.markupPct.toLocaleString('id-ID')}%
+                  </span>
+                )}
+              </td>
               {realisasi && (
                 <>
                   <td className="td num whitespace-nowrap">
@@ -139,6 +147,7 @@ export function TabelItemProyek({
                             name: item.name,
                             quantity: item.quantity,
                             unitPrice: hargaSatuanItem(item),
+                            markupPct: item.markupPct,
                             plannedDate: toDateInput(item.plannedDate),
                             accountId: item.accountId,
                           }}

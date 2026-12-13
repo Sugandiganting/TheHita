@@ -7,7 +7,7 @@ import {
   type ActionState,
 } from '@/app/actions';
 import { formatRupiah } from '@/lib/format';
-import { bacaJumlah, qtyTerealisasi, totalItemProyek } from '@/lib/proyek';
+import { bacaJumlah, bacaMarkup, nilaiMarkup, qtyTerealisasi, totalItemProyek } from '@/lib/proyek';
 import { DialogTombol } from './dialog';
 import { SearchableSelect } from './searchable-select';
 import { MoneyInput } from './money-input';
@@ -33,32 +33,43 @@ export type NilaiItemProyek = {
   name: string;
   quantity: number;
   unitPrice: number;
+  markupPct: number;
   plannedDate: string;
   accountId: string | null;
 };
 
+const teksPersen = (n: number) => (n ? String(n).replace('.', ',') : '');
+
 /**
  * Menambah item biaya proyek, atau mengubahnya bila `nilai` diisi.
  *
- * Jumlah × harga satuan = total, dihitung di layar sambil diketik supaya
- * totalnya terlihat sebelum disimpan. Server menghitung ulang dengan rumus
- * yang sama; angka di layar hanya pratinjau.
+ * Jumlah × harga perkiraan × (1 + mark up) = anggaran, dihitung di layar
+ * sambil diketik supaya totalnya terlihat sebelum disimpan. Server menghitung
+ * ulang dengan rumus yang sama; angka di layar hanya pratinjau.
  */
 export function CostItemForm({
   projectId,
   accounts,
   nilai,
+  markupBawaan = 0,
   onTutup,
 }: {
   projectId?: string;
   accounts: { id: string; code: string; name: string }[];
   nilai?: NilaiItemProyek;
+  /** Mark up bawaan proyek, mengisi item baru. */
+  markupBawaan?: number;
   onTutup?: () => void;
 }) {
   const [state, formAction] = useActionState(nilai ? updateCostItem : addCostItem, initial);
   const [jumlah, setJumlah] = useState(nilai ? String(nilai.quantity) : '1');
   const [harga, setHarga] = useState(nilai ? String(nilai.unitPrice) : '');
-  const total = totalItemProyek(bacaJumlah(jumlah), Number(harga) || 0);
+  const [markup, setMarkup] = useState(teksPersen(nilai ? nilai.markupPct : markupBawaan));
+  const q = bacaJumlah(jumlah);
+  const h = Number(harga) || 0;
+  const m = bacaMarkup(markup);
+  const dasar = totalItemProyek(q, h);
+  const total = totalItemProyek(q, h, m ?? 0);
   const awalan = nilai ? `u-${nilai.id}` : 'c';
 
   return (
@@ -77,7 +88,7 @@ export function CostItemForm({
           defaultValue={nilai?.name} required />
       </div>
 
-      <div className="grid grid-cols-[6rem_1fr] gap-3">
+      <div className="grid grid-cols-[5rem_1fr_5.5rem] gap-3">
         <div>
           <label className="label" htmlFor={`${awalan}-qty`}>Qty</label>
           <input
@@ -91,18 +102,43 @@ export function CostItemForm({
           />
         </div>
         <div className="min-w-0">
-          <label className="label" htmlFor={`${awalan}-price`}>Harga satuan (Rp)</label>
+          <label className="label" htmlFor={`${awalan}-price`}>Harga perkiraan (Rp)</label>
           <MoneyInput id={`${awalan}-price`} name="unitPrice" placeholder="2.500.000"
             value={harga} onChange={(v) => setHarga(v)} required />
         </div>
+        <div>
+          <label className="label" htmlFor={`${awalan}-markup`}>Mark up %</label>
+          <input
+            id={`${awalan}-markup`}
+            name="markupPct"
+            inputMode="decimal"
+            className={`input ${m === null ? 'border-red-300' : ''}`}
+            placeholder="0"
+            value={markup}
+            onChange={(e) => setMarkup(e.target.value)}
+          />
+        </div>
       </div>
 
-      <div className="flex items-baseline justify-between rounded-lg bg-slate-50 px-3 py-2">
-        <span className="text-sm text-slate-600">Total</span>
-        <span className="font-semibold tabular-nums text-slate-900">
-          {total > 0 ? formatRupiah(total) : '—'}
-        </span>
-      </div>
+      <dl className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+        {(m ?? 0) > 0 && dasar > 0 && (
+          <>
+            <div className="flex items-baseline justify-between text-slate-600">
+              <dt>Qty × harga perkiraan</dt>
+              <dd className="tabular-nums">{formatRupiah(dasar)}</dd>
+            </div>
+            <div className="flex items-baseline justify-between text-slate-600">
+              <dt>Mark up {teksPersen(m ?? 0)}%</dt>
+              <dd className="tabular-nums">+ {formatRupiah(nilaiMarkup(q, h, m ?? 0))}</dd>
+            </div>
+          </>
+        )}
+        <div className="flex items-baseline justify-between">
+          <dt className="text-slate-600">Anggaran</dt>
+          <dd className="font-semibold tabular-nums text-slate-900">{total > 0 ? formatRupiah(total) : '—'}</dd>
+        </div>
+        {m === null && <p className="text-xs text-red-600">Mark up diisi persen, misalnya 10.</p>}
+      </dl>
 
       <div>
         <label className="label" htmlFor={`${awalan}-date`}>Rencana dibayar</label>

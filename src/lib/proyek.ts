@@ -1,18 +1,36 @@
 /**
- * Item biaya proyek: jumlah × harga satuan = total.
+ * Item biaya proyek: jumlah × harga satuan × (1 + mark up) = total.
  *
  * Totalnya yang disimpan dan dipakai peramalan serta rencana kas, karena
- * itulah uang yang akan keluar. Jumlah dan harga satuan disimpan di
+ * itulah uang yang akan keluar. Jumlah, harga satuan dan mark up disimpan di
  * sebelahnya supaya totalnya bisa ditelusuri dan diubah selama proyek berjalan.
+ *
+ * Mark up adalah cadangan per item karena harga pastinya belum diketahui.
+ * Ia ikut jadwal bayar itemnya, dan begitu item ditandai selesai, cadangan
+ * yang tidak terpakai menjadi hemat — tidak lagi ditahan sebagai kas keluar.
  */
 
 import { toPeriod, type Period } from './period';
 
 const bulat = (n: number) => Math.round(n * 100) / 100;
 
-/** Total item: jumlah × harga satuan, dibulatkan ke sen. */
-export function totalItemProyek(jumlah: number, hargaSatuan: number): number {
-  return bulat(jumlah * hargaSatuan);
+/** Total item: jumlah × harga satuan × (1 + mark up %), dibulatkan ke sen. */
+export function totalItemProyek(jumlah: number, hargaSatuan: number, markupPct = 0): number {
+  return bulat(jumlah * hargaSatuan * (1 + markupPct / 100));
+}
+
+/** Rupiah mark up saja: total dikurangi jumlah × harga perkiraan. */
+export function nilaiMarkup(jumlah: number, hargaSatuan: number, markupPct: number): number {
+  return bulat(totalItemProyek(jumlah, hargaSatuan, markupPct) - jumlah * hargaSatuan);
+}
+
+/** Mark up dari isian: boleh kosong (0), koma atau titik, dan tidak boleh minus. */
+export function bacaMarkup(teks: string): number | null {
+  const t = String(teks).trim().replace('%', '');
+  if (!t) return 0;
+  const n = bacaJumlah(t);
+  if (!Number.isFinite(n) || n < 0 || n > 1000 || (n === 0 && !/^0*[.,]?0*$/.test(t))) return null;
+  return n;
 }
 
 /**

@@ -276,6 +276,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
                 upliftRevenueMonthly: project.upliftRevenueMonthly,
                 upliftExpenseMonthly: project.upliftExpenseMonthly,
                 upliftStartDate: project.upliftStartDate ? toDateInput(project.upliftStartDate) : '',
+                markupPct: project.markupPct,
               }}
             />
             ) : (
@@ -313,12 +314,12 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
                   {tambahanDraf ? ' (draf)' : ' (pengajuan baru)'}. Setelah itemnya lengkap, ajukan lewat panel{' '}
                   <a href="#tambahan" className="underline">Item tambahan</a>.
                 </p>
-                <CostItemForm projectId={project.id} accounts={capexAccounts} />
+                <CostItemForm projectId={project.id} accounts={capexAccounts} markupBawaan={project.markupPct} />
               </>
             ) : (
               <>
                 <SectionTitle>Tambah item biaya</SectionTitle>
-                <CostItemForm projectId={project.id} accounts={capexAccounts} />
+                <CostItemForm projectId={project.id} accounts={capexAccounts} markupBawaan={project.markupPct} />
               </>
             )}
           </Card>
