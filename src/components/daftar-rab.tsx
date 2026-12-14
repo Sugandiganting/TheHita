@@ -8,6 +8,8 @@ import {
 } from '@/lib/rab-cari';
 import { Badge, EmptyState } from './ui';
 import { PilihBanyak } from './pilih-banyak';
+import { NavigasiHalaman, usePerHalaman } from './navigasi-halaman';
+import { potongHalaman } from '@/lib/halaman';
 
 export type RabTampil = RabCari & {
   bersama: boolean;
@@ -19,8 +21,6 @@ export type RabTampil = RabCari & {
 
 const LABEL_STATUS_BARIS = { BELUM: 'Belum', SEBAGIAN: 'Sebagian', SELESAI: 'Selesai' } as const;
 const NADA_STATUS_BARIS = { BELUM: 'amber', SEBAGIAN: 'blue', SELESAI: 'green' } as const;
-/** Batas baris rincian yang dirender; totalnya tetap dari seluruh yang cocok. */
-const MAKS_RINCIAN = 300;
 
 /**
  * Daftar RAB dengan penyaring dua tingkat (RAB-nya dan baris rinciannya)
@@ -41,11 +41,20 @@ export function DaftarRab({
   const [f, setF] = useState<SaringanRab>({
     ...SARINGAN_RAB_KOSONG, bulanDari: bulanAwal ?? '', bulanSampai: bulanAwal ?? '',
   });
-  const ubah = (x: Partial<SaringanRab>) => setF((lama) => ({ ...lama, ...x }));
+  // Dua daftar, masing-masing berhalaman sendiri. Penyaring berubah berarti
+  // hasilnya lain, jadi keduanya kembali ke halaman pertama.
+  const [halRab, setHalRab] = useState(1);
+  const [halBaris, setHalBaris] = useState(1);
+  const [perRab, setPerRab] = usePerHalaman('hita:daftar-rab:per-halaman');
+  const [perBaris, setPerBaris] = usePerHalaman('hita:daftar-rab-rincian:per-halaman');
+  const keAwal = () => { setHalRab(1); setHalBaris(1); };
+  const ubah = (x: Partial<SaringanRab>) => { setF((lama) => ({ ...lama, ...x })); keAwal(); };
   const hasil = saringRab(daftar, baris, f);
   const disaring = JSON.stringify(f) !== JSON.stringify(SARINGAN_RAB_KOSONG);
   const tampil = hasil.rab as { rab: RabTampil; anggaran: number; realisasi: number; baris: number }[];
   const sisa = hasil.total.anggaran - hasil.total.realisasi;
+  const potongRab = potongHalaman(tampil, halRab, perRab);
+  const potongBaris = potongHalaman(hasil.baris, halBaris, perBaris);
 
   if (daftar.length === 0) {
     return (
@@ -129,7 +138,7 @@ export function DaftarRab({
             {hasil.perBaris && <> · <strong>{hasil.total.jumlahBaris}</strong> baris rincian cocok</>}.
           </span>
           {disaring && (
-            <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setF(SARINGAN_RAB_KOSONG)}>
+            <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => { setF(SARINGAN_RAB_KOSONG); keAwal(); }}>
               Hapus penyaring
             </button>
           )}
@@ -170,7 +179,7 @@ export function DaftarRab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {tampil.map(({ rab: r, anggaran, realisasi, baris: n }) => (
+              {potongRab.isi.map(({ rab: r, anggaran, realisasi, baris: n }) => (
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="td">
                     <Link href={`/rab/${r.id}`} className="font-medium text-brand-700 hover:underline">{r.scope}</Link>
@@ -212,7 +221,12 @@ export function DaftarRab({
             </tbody>
             <tfoot className="border-t-2 border-slate-200 font-semibold">
               <tr>
-                <td className="td" colSpan={4}>{disaring ? 'Total yang ditampilkan' : 'Total'}</td>
+                <td className="td" colSpan={4}>
+                  {disaring ? 'Total hasil saringan' : 'Total'}
+                  {potongRab.jumlahHalaman > 1 && (
+                    <span className="block text-[11px] font-normal text-slate-500">semua halaman, bukan hanya yang tampil</span>
+                  )}
+                </td>
                 <td className="td num">{hasil.total.jumlahBaris}</td>
                 <td className="td num whitespace-nowrap">{formatRupiah(hasil.total.anggaran)}</td>
                 <td className="td num whitespace-nowrap">{formatRupiah(hasil.total.realisasi)}</td>
@@ -221,6 +235,11 @@ export function DaftarRab({
             </tfoot>
           </table>
         </div>
+      )}
+      {tampil.length > 0 && (
+        <NavigasiHalaman id="rab-per-halaman" halaman={potongRab.halaman} jumlahHalaman={potongRab.jumlahHalaman}
+          dari={potongRab.dari} sampai={potongRab.sampai} total={tampil.length} perHalaman={perRab}
+          onHalaman={setHalRab} onPerHalaman={(n) => { setPerRab(n); setHalRab(1); }} />
       )}
 
       {hasil.perBaris && hasil.baris.length > 0 && (
@@ -242,7 +261,7 @@ export function DaftarRab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {hasil.baris.slice(0, MAKS_RINCIAN).map((b) => (
+                {potongBaris.isi.map((b) => (
                   <tr key={b.lineId} className="hover:bg-slate-50">
                     <td className="td whitespace-nowrap">{formatPeriod(b.rab.period)}</td>
                     <td className="td whitespace-nowrap">
@@ -266,7 +285,12 @@ export function DaftarRab({
               </tbody>
               <tfoot className="border-t-2 border-slate-200 font-semibold">
                 <tr>
-                  <td className="td" colSpan={4}>Total {hasil.baris.length} baris</td>
+                  <td className="td" colSpan={4}>
+                    Total {hasil.baris.length} baris
+                    {potongBaris.jumlahHalaman > 1 && (
+                      <span className="block text-[11px] font-normal text-slate-500">semua halaman, bukan hanya yang tampil</span>
+                    )}
+                  </td>
                   <td className="td num whitespace-nowrap">{formatRupiah(hasil.total.anggaran)}</td>
                   <td className="td num whitespace-nowrap">{formatRupiah(hasil.total.realisasi)}</td>
                   <td className="td" />
@@ -274,11 +298,9 @@ export function DaftarRab({
               </tfoot>
             </table>
           </div>
-          {hasil.baris.length > MAKS_RINCIAN && (
-            <p className="mt-2 text-xs text-slate-500">
-              Ditampilkan {MAKS_RINCIAN} baris pertama; totalnya tetap dari seluruh {hasil.baris.length} baris. Persempit penyaringnya untuk melihat sisanya.
-            </p>
-          )}
+          <NavigasiHalaman id="rab-rincian-per-halaman" halaman={potongBaris.halaman} jumlahHalaman={potongBaris.jumlahHalaman}
+            dari={potongBaris.dari} sampai={potongBaris.sampai} total={hasil.baris.length} perHalaman={perBaris}
+            onHalaman={setHalBaris} onPerHalaman={(n) => { setPerBaris(n); setHalBaris(1); }} />
         </div>
       )}
     </div>
