@@ -192,7 +192,7 @@ function lembarProyek(ws: Worksheet, d: DataTemplate, contoh?: ContohProyek) {
       c.font = { name: F, size: 10, color: { argb: otomatis.has(k) ? 'FF000000' : WARNA.biru } };
     });
     ws.getCell(r, kolom('no')).alignment = { horizontal: 'center' };
-    ws.getCell(r, kolom('qty')).numFmt = '#,##0.##';
+    ws.getCell(r, kolom('qty')).numFmt = 'General'; // '#,##0.##' menyisakan koma pada bilangan bulat ("1,")
     ws.getCell(r, kolom('harga')).numFmt = RP;
     ws.getCell(r, kolom('markup')).numFmt = PCT;
     ws.getCell(r, kolom('anggaran')).numFmt = RP;
