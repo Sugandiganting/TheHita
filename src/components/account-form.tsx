@@ -130,7 +130,7 @@ export function AccountForm({
           <span>
             Akun kas / bank
             <span className="block text-xs text-slate-500">
-              Saldo akun bertanda ini yang dipakai mesin peramalan. Hanya untuk akun berjenis Aset.
+              Saldo akun bertanda ini yang dihitung sebagai saldo kas. Hanya untuk akun berjenis Aset.
             </span>
           </span>
         </label>

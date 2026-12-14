@@ -35,24 +35,25 @@ const ICON = {
   pay: I(<><path d="M12 19V8M8 12l4-4 4 4" /><path d="M4 20h16" /></>),
   journal: I(<><path d="M5 4h11l4 4v12H5z" /><path d="M8 11h8M8 15h5" /></>),
   report: I(<><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>),
-  forecast: I(<><path d="M3 17l5-6 4 3 4-6 5 4" /><path d="M3 21h18" /></>),
   project: I(<><path d="M3 7h6l2 2h10v10H3z" /><path d="M7 13h8" /></>),
   coa: I(<><path d="M4 5h16M4 12h16M4 19h16" /><circle cx="8" cy="5" r="1.4" /><circle cx="14" cy="12" r="1.4" /><circle cx="10" cy="19" r="1.4" /></>),
   unit: I(<><path d="M3 21V8l6-4 6 4v13" /><path d="M15 21V12h6v9" /><path d="M7 12h2M7 16h2" /></>),
   budget: I(<><path d="M4 4h16v16H4z" /><path d="M8 9h8M8 13h8M8 17h4" /></>),
   logistic: I(<><path d="M3 8l9-4 9 4v8l-9 4-9-4z" /><path d="M3 8l9 4 9-4M12 12v8" /></>),
+  upcoming: I(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
   master: I(<><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" /><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></>),
 };
 
 /**
  * Menu disusun menurut pekerjaan yang dilakukan, bukan menurut urutan
- * pembuatannya. Lima kelompok tetap: Akuntansi mencatat yang sudah terjadi,
- * Logistik mengurus barang, Anggaran & Rencana melihat ke depan, Laporan
- * membaca hasilnya, Master Data menyimpan yang jarang berubah.
+ * pembuatannya: Akuntansi mencatat yang sudah terjadi, Logistik mengurus
+ * barang, Anggaran & Rencana melihat ke depan, Laporan membaca hasilnya,
+ * Master Data menyimpan yang jarang berubah.
  *
- * Yang belum dibangun tetap didaftarkan dengan tanda "segera" supaya tempatnya
- * sudah jelas sejak sekarang dan tidak ada menu yang terlihat bisa diklik
- * padahal halamannya belum ada.
+ * Yang belum dibangun dikumpulkan di kelompok Upcoming paling bawah, tidak
+ * bisa diklik, supaya kelompok lain hanya berisi halaman yang sudah jadi.
+ * Judul kecilnya menunjukkan ke kelompok mana menu itu akan pindah nanti.
+ * Bila halamannya selesai, pindahkan barisnya ke kelompok itu dan hapus `soon`.
  */
 const MENU: Entry[] = [
   { href: '/', label: 'Dashboard', icon: ICON.dashboard },
@@ -74,8 +75,6 @@ const MENU: Entry[] = [
     label: 'Logistik',
     icon: ICON.logistic,
     items: [
-      { href: '/logistik/receiving', label: 'Receiving', desc: 'Barang masuk dari pemasok', soon: true },
-      { href: '/logistik/issuing', label: 'Issuing', desc: 'Barang keluar ke departemen', soon: true },
       { href: '/logistik/barang', label: 'Master Barang', desc: 'Daftar item, satuan & COA-nya' },
       { href: '/logistik/kategori', label: 'Kategori Barang', desc: 'Pengunci keunikan kode barang' },
       { href: '/logistik/sub-kategori', label: 'Sub Kategori Barang', desc: 'Perincian di dalam kategori' },
@@ -89,7 +88,6 @@ const MENU: Entry[] = [
     items: [
       { href: '/rencana-kas', label: 'Rencana Kas Mingguan', desc: 'Berapa boleh belanja sampai akhir bulan' },
       { href: '/rab', label: 'Input RAB', desc: 'Susun anggaran per bulan' },
-      { href: '/peramalan', label: 'Peramalan', desc: 'Proyeksi kas & kemampuan beli' },
       { href: '/proyek', label: 'Proyek', desc: 'Rencana belanja besar' },
     ],
   },
@@ -102,7 +100,6 @@ const MENU: Entry[] = [
       { href: '/laporan/arus-kas', label: 'Arus Kas Bulanan', desc: 'Masuk, keluar, dan selisihnya', section: 'Finance' },
       { href: '/laporan/penampung', label: 'Kas Penampung', desc: 'Cabang mana menalangi siapa', section: 'Finance' },
       { href: '/rab/laporan', label: 'Laporan RAB', desc: 'Anggaran vs realisasi', section: 'Finance' },
-      { href: '/logistik/laporan', label: 'Laporan Logistik', desc: 'Pemakaian & kenaikan harga', section: 'Logistik', soon: true },
     ],
   },
   {
@@ -119,6 +116,16 @@ const MENU: Entry[] = [
       { href: '/kendaraan', label: 'Kendaraan', desc: 'Armada & jadwal pajaknya' },
       { href: '/pengguna', label: 'Pengguna', desc: 'Siapa saja yang bisa masuk' },
       { href: '/user-level', label: 'User Level', desc: 'Hak akses tiap kelompok pengguna' },
+    ],
+  },
+  {
+    key: 'upcoming',
+    label: 'Upcoming',
+    icon: ICON.upcoming,
+    items: [
+      { href: '/logistik/receiving', label: 'Receiving', desc: 'Barang masuk dari pemasok', section: 'Logistik', soon: true },
+      { href: '/logistik/issuing', label: 'Issuing', desc: 'Barang keluar ke departemen', section: 'Logistik', soon: true },
+      { href: '/logistik/laporan', label: 'Laporan Logistik', desc: 'Pemakaian & kenaikan harga', section: 'Laporan', soon: true },
     ],
   },
 ];
@@ -245,7 +252,7 @@ export function Shell({ children, pengguna, tertutup = [] }: {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">H</span>
           <span className="leading-tight">
             <span className="block text-sm font-semibold text-slate-900">The Hita Finance</span>
-            <span className="block text-[11px] text-slate-500">Akuntansi &amp; Peramalan Kas</span>
+            <span className="block text-[11px] text-slate-500">Akuntansi &amp; Rencana Kas</span>
           </span>
         </Link>
 
@@ -345,11 +352,6 @@ export function Shell({ children, pengguna, tertutup = [] }: {
                       const isi = (
                         <>
                           {item.label}
-                          {item.soon && (
-                            <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
-                              segera
-                            </span>
-                          )}
                           {item.desc && <span className="block text-[11px] font-normal text-slate-400">{item.desc}</span>}
                         </>
                       );

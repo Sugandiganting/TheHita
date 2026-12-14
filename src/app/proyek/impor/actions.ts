@@ -181,7 +181,6 @@ export async function imporProyek(_prev: HasilImporProyek | null, formData: Form
   }, { timeout: 120_000 });
 
   revalidatePath('/proyek');
-  revalidatePath('/peramalan');
   const baru = ringkasan.filter((r) => r.keadaan === 'BARU').length;
   const ganti = ringkasan.filter((r) => r.keadaan === 'TIMPA').length;
   return {

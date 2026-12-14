@@ -33,7 +33,7 @@ export default async function MasukPage({ searchParams }: { searchParams: Promis
             H
           </span>
           <h1 className="mt-3 text-xl font-semibold text-slate-800">The Hita Finance</h1>
-          <p className="text-sm text-slate-500">Akuntansi &amp; Peramalan Kas</p>
+          <p className="text-sm text-slate-500">Akuntansi &amp; Rencana Kas</p>
         </div>
 
         {nonaktif && (

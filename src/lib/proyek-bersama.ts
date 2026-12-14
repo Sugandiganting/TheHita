@@ -5,16 +5,15 @@
  * seperti itu tidak dicatat di unit usaha "Management": unit semacam itu
  * tidak punya pendapatan, dan biayanya akan hilang dari cabang yang
  * sebenarnya membayar — laba cabang terlihat lebih baik dari kenyataannya,
- * dan peramalan per cabang tidak pernah melihat kas yang keluar.
+ * dan per cabang tidak pernah terlihat kas yang keluar.
  *
  * Sebagai gantinya proyek membawa pembagian per kelompok penanggung, dengan
  * bentuk yang sama dengan scope RAB dan `JournalLine.sharedGroup`
  * ("THU+IGYT", "THL+SKR"). Gaji Management dibagi dengan cara yang sama:
  * separuh THU+IGYT, separuh THL+SKR.
  *
- * Porsi satu kelompok dibagi rata ke cabang-cabang di dalamnya. Itulah yang
- * dipakai peramalan per cabang; rencana kas gabungan tidak terpengaruh,
- * karena di sana seluruh proyek memang dihitung penuh.
+ * Porsi satu kelompok dibagi rata ke cabang-cabang di dalamnya. Rencana kas
+ * gabungan tidak terpengaruh, karena di sana seluruh proyek dihitung penuh.
  */
 
 export type BagianPenanggung = { scope: string; persen: number };

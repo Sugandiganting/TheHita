@@ -68,7 +68,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
   const items = berlaku.map((i) => ({ ...i, real: rekapRealisasiItem(i, i.pembayaran) }));
   const total = items.reduce((s, i) => s + i.amount, 0);
   const paid = items.reduce((s, i) => s + i.real.realisasi, 0);
-  // Yang masih akan keluar — inilah yang dihitung peramalan.
+  // Yang masih akan keluar — inilah yang dihitung rencana kas.
   const outstanding = items.reduce((s, i) => s + i.real.sisaAkanKeluar, 0);
   // Hemat bersih dari item yang sudah selesai (RAB − realisasi): positif hemat,
   // negatif lebih mahal. Informasi kinerja saja — tidak memengaruhi kas.
@@ -79,7 +79,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
   // Realisasi baru dibuka setelah dana disetujui (Approved dan sesudahnya).
   const dibuka = realisasiDibuka(status);
   const adaPembayaran = rencanaAwal.some((i) => i.pembayaran.length > 0 || i.paid);
-  const masukPeramalan = (STATUS_MEMOTONG_KAS as readonly string[]).includes(status);
+  const masukRencanaKas = (STATUS_MEMOTONG_KAS as readonly string[]).includes(status);
   // Ke mana item baru masuk: rencana awal (sebelum Approved), pengajuan
   // tambahan (sesudahnya), atau tidak ada (proyek sudah berhenti).
   const jalurItemBaru = itemBaruLewatTambahan(status);
@@ -101,9 +101,6 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
         description={`${pembagian ? `Ditanggung bersama: ${teksPembagian(pembagian)}` : `${project.unit.code} — ${project.unit.name}`} · Mulai ${formatDate(project.startDate)}`}
         action={
           <div className="flex gap-2">
-            <Link href="/peramalan" className="btn-secondary">
-              Lihat dampak di peramalan
-            </Link>
             {bolehKelola && <HapusProyekTombol id={project.id} nama={project.name} />}
           </div>
         }
@@ -132,7 +129,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
         <StatCard
           label="Belum dibayar"
           value={formatRupiah(outstanding)}
-          hint={masukPeramalan ? 'Inilah yang dihitung di peramalan' : 'Belum masuk peramalan sebelum Approved'}
+          hint={masukRencanaKas ? 'Ikut dihitung di Rencana Kas pada bulan bayarnya' : 'Belum dihitung di Rencana Kas sebelum Approved'}
           tone={outstanding > 0 ? 'warning' : 'neutral'}
         />
         <StatCard
@@ -146,7 +143,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
         <div className="mb-6">
           <Alert tone="warning" title="Dana pinjaman tidak menutup seluruh biaya">
             Sisa {formatRupiah(outstanding - project.fundingAmount)} akan diambil dari kas operasional.
-            Periksa menu Peramalan untuk memastikan kas mencukupi.
+            Periksa Rencana Kas untuk memastikan kas mencukupi.
           </Alert>
         </div>
       )}
@@ -256,7 +253,7 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="min-w-0 space-y-6 lg:col-span-3">
           <Card className="card-pad">
-            <SectionTitle hint="Perubahan tersimpan langsung dan ikut memperbarui peramalan.">
+            <SectionTitle hint="Perubahan tersimpan langsung.">
               Ubah data proyek
             </SectionTitle>
             {bolehKelola ? (

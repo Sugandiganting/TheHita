@@ -8,9 +8,9 @@ import { hakSaya } from '@/lib/hak-akses-server';
 import { halamanTertutup } from '@/lib/hak-akses';
 
 export const metadata: Metadata = {
-  title: 'The Hita Finance — Akuntansi & Peramalan Kas',
+  title: 'The Hita Finance — Akuntansi & Rencana Kas',
   description:
-    'Sistem pencatatan pemasukan & pengeluaran berbasis COA untuk seluruh cabang hotel, laundry dan cafe, lengkap dengan peramalan arus kas proyek.',
+    'Sistem pencatatan pemasukan & pengeluaran berbasis COA untuk seluruh cabang hotel, laundry dan cafe, lengkap dengan rencana kas dan proyek.',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

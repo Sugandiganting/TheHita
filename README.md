@@ -1,9 +1,9 @@
 # The Hita Finance
 
-Sistem pencatatan keuangan dan peramalan arus kas untuk **The Hita Hospitality Group** —
+Sistem pencatatan keuangan dan rencana kas untuk **The Hita Hospitality Group** —
 mencatat pemasukan & pengeluaran berbasis Chart of Account (COA), memisahkan angka per
-cabang dan per jenis usaha, serta memperkirakan **kapan kas akan habis** bila menjalankan
-proyek besar seperti penambahan kamar.
+cabang dan per jenis usaha, menyusun RAB dan proyek, serta menghitung **berapa yang boleh
+dibelanjakan** sampai akhir bulan.
 
 ---
 
@@ -14,7 +14,7 @@ proyek besar seperti penambahan kamar.
 | Sri Krisna, The Hita Legian & Play Laundry digabung di satu PMS GuestPro, dipisah hanya lewat penomoran COA | Semua unit berada di satu database, dipisah lewat **dimensi unit usaha** pada setiap baris jurnal |
 | The Hita Uluwatu & IGYT Coffee di PMS terpisah, sehingga laporan gabungan harus disatukan manual | Laporan konsolidasi seluruh grup tersedia sekali klik, tanpa menggabungkan file |
 | COA bengkak karena tiap cabang butuh nomor akun sendiri | Satu COA dipakai bersama; menambah cabang tidak menambah satu pun nomor akun |
-| Belum ada cara memperkirakan dampak proyek besar terhadap kas | Menu **Peramalan** memproyeksikan saldo kas bulan demi bulan dan menunjukkan bulan saat kas menipis atau habis |
+| Belum ada cara memperkirakan dampak belanja dan proyek terhadap kas | Menu **Rencana Kas** menghitung yang boleh dibelanjakan sampai akhir bulan dari RAB, item proyek Approved, komitmen, dan kewajiban terjadwal, lalu memeriksa apakah kas cukup untuk sebuah pembelian |
 
 ### Jawaban atas pertanyaan "apakah 1 sistem bisa mengatur semuanya?"
 
@@ -109,14 +109,14 @@ seperti biasa.
 
 ### Mulai dari data kosong
 
-`npm run setup` ikut memasang data contoh supaya menu Peramalan langsung bisa dicoba.
+`npm run setup` ikut memasang data contoh supaya Dashboard dan laporan langsung bisa dicoba.
 Untuk memakai sistem dengan data asli tanpa transaksi contoh:
 
 ```bash
 SEED_DEMO=0 npm run db:reset
 ```
 
-COA, unit usaha, dan skenario peramalan tetap terpasang; hanya transaksi contoh dan
+COA dan unit usaha tetap terpasang; hanya transaksi contoh dan
 proyek contoh yang dilewati.
 
 ### Perintah lain
@@ -125,7 +125,7 @@ proyek contoh yang dilewati.
 |---|---|
 | `npm run mulai` | **Menjalankan untuk pemakaian sehari-hari** — menyusun ulang hanya bila kodenya berubah |
 | `npm run dev` | Mode pengembangan: perubahan kode langsung terlihat, tetapi tiap halaman disusun saat pertama dibuka sehingga terasa lambat |
-| `npm test` | Menjalankan pengujian mesin peramalan & aturan akuntansi |
+| `npm test` | Menjalankan pengujian perhitungan kas & aturan akuntansi |
 | `npm run db:reset` | Mengosongkan database lalu mengisi ulang data awal |
 | `npm run db:generate` | Menyusun ulang Prisma Client setelah skema database berubah |
 | `npm run db:studio` | Membuka database secara langsung bila perlu koreksi manual |
@@ -310,15 +310,12 @@ Dua cara mencatat:
 Laba rugi tersusun menurut COA, rincian saldo kas & bank, dan neraca saldo lengkap dengan
 pemeriksaan keseimbangan debit-kredit. Semua bisa difilter per cabang dan per periode.
 
-### Peramalan
-Inti dari sistem ini — lihat bagian berikutnya.
-
 ### Proyek
 Setiap proyek melewati alur persetujuan **Draft → Proposed → Funding Review → Approved**,
 lalu **In Progress** sendiri saat tanggal mulainya tiba, dan **Completed**. Proyek bisa
 **Rejected** (saat pengajuan atau peninjauan dana) atau **Cancelled** (setelah disetujui);
 keduanya wajib disertai catatan. Setiap perpindahan dicatat oleh siapa dan kapan. Hanya
-proyek **Approved** dan **In Progress** yang ikut memotong kas di Peramalan; proyek lama
+proyek **Approved** dan **In Progress** yang ikut memotong kas di Rencana Kas; proyek lama
 berstatus *Direncanakan* dibaca sebagai Approved. Siapa yang boleh melakukan tiap langkah
 diatur lewat **User Level** (lihat di bawah). Proyek Funding Review dan Approved (sebelum
 mulai) bisa dikembalikan ke Draft.
@@ -343,7 +340,7 @@ pembayaran boleh mencatat **qty** yang dibeli; nominalnya terisi sendiri dari qt
 satuan RAB dan bisa diubah sesuai harga nyata. Qty boleh dikosongkan untuk DP atau termin. Status
 pembelanjaannya (**Belum dibayar / Sebagian / Selesai**) berdiri sendiri; item boleh
 ditandai selesai walau realisasinya tidak sama dengan rencana, dan selisihnya tampil
-sebagai *hemat* atau *lebih*. Peramalan hanya menghitung yang masih akan keluar: nol
+sebagai *hemat* atau *lebih*. Rencana Kas hanya menghitung yang masih akan keluar: nol
 untuk item selesai, rencana dikurangi yang sudah dibayar untuk yang belum.
 Kolom realisasi, selisih, status per item, dan tombol **Realisasi** baru muncul setelah
 proyek **Approved** (sesudah Funding Review), dan server pun menolak pencatatan sebelum itu.
@@ -488,7 +485,7 @@ dibatasi.
 ### COA
 Daftar akun (±125 akun bawaan, disusun mengikuti kebiasaan pembukuan hotel di Indonesia).
 Bisa ditambah, diubah, atau dinonaktifkan. Akun bertanda **kas** adalah akun yang saldonya
-dipakai mesin peramalan.
+dihitung sebagai saldo kas.
 
 Nama beberapa akun beban disamakan dengan template RAB (mis. *Biaya Amenities*, *Biaya
 Cleaning & Supplies*, *Biaya Chemical Laundry*, *Biaya Supplies & Packaging IGYT*), dan air
@@ -502,43 +499,15 @@ Daftar cabang dan jenis usaha. Menambah cabang baru cukup dari sini.
 
 ---
 
-## Cara kerja peramalan
+## Rencana belanja: cukup tidak untuk membeli?
 
-Mesin peramalan berada di [`src/lib/forecast.ts`](src/lib/forecast.ts) dan bekerja dalam
-enam langkah:
+Menu Peramalan (proyeksi saldo kas 24 bulan) sudah dihapus karena tidak dipakai. Mesin
+proyeksi bulanannya (`buildForecast` di [`src/lib/forecast.ts`](src/lib/forecast.ts))
+masih ada beserta pengujiannya, tetapi tidak lagi punya menu. Pemeriksa kemampuan beli
+di bawah ini memakai berkas yang sama dan tetap berjalan di Rencana Kas.
 
-1. **Mengumpulkan histori.** Seluruh jurnal diringkas menjadi pemasukan dan pengeluaran
-   kas per bulan.
-2. **Mencari pola dasar** dengan salah satu dari tiga metode:
-   - *Rata-rata tertimbang* (bawaan) — bulan terbaru diberi bobot lebih besar. Cocok bila
-     kondisi usaha sedang berubah.
-   - *Rata-rata sederhana* — semua bulan berbobot sama. Paling stabil.
-   - *Garis tren* — mengikuti arah naik atau turun dari data.
-3. **Mengoreksi pola musiman.** Bila histori sudah 12 bulan atau lebih, sistem menghitung
-   indeks tiap bulan — misalnya Agustus biasanya 35% di atas rata-rata, Februari 20% di
-   bawah. Pola musim dihilangkan dulu sebelum mencari tren, lalu dipasang kembali pada
-   hasil ramalan, supaya tren tidak tertipu oleh perbedaan high/low season.
-4. **Menerapkan asumsi pertumbuhan** pendapatan dan kenaikan biaya per tahun, dihitung
-   berbunga majemuk per bulan.
-5. **Menyuntikkan rencana proyek** — belanja modal sesuai jadwal pembayaran, pencairan
-   pinjaman, cicilan (rumus anuitas), serta tambahan pendapatan dan biaya setelah proyek
-   beroperasi.
-6. **Menggulung saldo kas** bulan demi bulan untuk menemukan kapan saldo menembus batas
-   aman dan kapan saldo menjadi minus.
 
-### Angka yang dihasilkan
-
-| Angka | Artinya |
-|---|---|
-| **Kapan uang habis** | Bulan pertama saldo kas diproyeksikan minus, beserta sisa waktunya dari sekarang |
-| **Saldo terendah** | Titik paling kritis sepanjang periode proyeksi, dan bulan terjadinya |
-| **Kemampuan belanja proyek** | Dana maksimum yang bisa dikeluarkan sekarang tanpa menembus batas aman — dihitung tanpa memperhitungkan proyek yang sudah ada |
-| **Surplus/defisit rata-rata** | Selisih pemasukan dan pengeluaran rutin per bulan, sebelum belanja proyek |
-| **Cukup tidak untuk membeli** | Apakah kas cukup membeli sesuatu, dan berapa kali pembelian itu perlu dipecah bila belum |
-
-### Cukup tidak untuk membeli?
-
-Pemeriksa kemampuan beli di menu **Peramalan**. Isi harga barang, lalu sistem menjawab
+Pemeriksa kemampuan beli di panel **Rencana belanja** (menu Rencana Kas). Isi harga barang, lalu sistem menjawab
 cukup atau tidak, dan bila tidak — berapa kali pembelian itu perlu dipecah supaya aman.
 
 | | |
@@ -569,27 +538,6 @@ Satu anggapan yang perlu diingat: di dalam satu bulan, arus kas dianggap mengali
 tiap hari. Kenyataannya hotel menerima uang hampir tiap hari, tetapi gaji dan tagihan
 besar menumpuk di tanggal tertentu. Untuk pembelian yang mepet dengan batas aman, jangan
 bersandar pada selisih beberapa hari.
-
-### Menguji sebuah proyek
-
-1. Buat proyek di menu **Proyek** beserta rincian biaya dan jadwal pembayarannya.
-2. Buka **Peramalan**. Proyek aktif otomatis ikut dihitung.
-3. Isi *Saldo kas minimum yang dijaga* — misalnya tiga bulan biaya operasional.
-4. Hapus centang proyek tersebut untuk membandingkan kondisi kas dengan dan tanpa proyek.
-5. Perhatikan tabel **Rincian bulanan**: baris kuning berarti saldo di bawah batas aman,
-   baris merah berarti saldo minus.
-
-Seluruh asumsi tersimpan di alamat halaman, sehingga satu skenario bisa disalin dan
-dikirim ke pemilik atau bank lewat tautan biasa.
-
-### Batasan yang perlu diketahui
-
-- Ramalan hanya sebaik data yang diinput. Di bawah 3 bulan histori hasilnya masih kasar;
-  pola musiman baru aktif setelah 12 bulan.
-- Beban penyusutan sengaja **tidak** diperhitungkan karena bukan pengeluaran kas.
-- Sistem memproyeksikan kelanjutan pola masa lalu. Kejadian luar biasa — pandemi,
-  penutupan jalan, pembukaan pesaing besar — tidak bisa ditebak dari data historis.
-  Gunakan kolom asumsi pertumbuhan untuk menurunkan proyeksi secara manual bila perlu.
 
 ---
 
@@ -680,8 +628,8 @@ Daftar lengkap ada di [`src/lib/coa-template.ts`](src/lib/coa-template.ts).
    dibedakan oleh kolom unit.
 4. **Jalankan paralel satu bulan.** Catat di kedua sistem, lalu bandingkan laba rugi dan
    saldo kas untuk memastikan hasilnya cocok.
-5. **Masukkan histori** minimal 12 bulan bila ingin peramalan langsung memperhitungkan
-   pola musiman — ini investasi waktu yang paling berpengaruh pada kualitas ramalan.
+5. **Masukkan histori** minimal 12 bulan bila ingin laporan dan arus kas bulanan langsung
+   memperlihatkan pola musimannya.
 
 Langkah, laporan GuestPro mana yang dipakai, dan keputusan pembagian beban bersama
 antar cabang dijelaskan di [docs/impor-data-guestpro.md](docs/impor-data-guestpro.md).

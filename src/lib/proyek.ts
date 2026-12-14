@@ -120,7 +120,7 @@ export function statusEfektif(status: string, tanggalMulai: Date, hariIni: Date)
 }
 
 /**
- * Status tersimpan yang ikut memotong kas di peramalan. Pengajuan yang belum
+ * Status tersimpan yang ikut memotong kas. Pengajuan yang belum
  * disetujui dananya belum pasti jalan, jadi belum dihitung.
  */
 export const STATUS_MEMOTONG_KAS = ['PLANNED', 'APPROVED', 'ONGOING'] as const;

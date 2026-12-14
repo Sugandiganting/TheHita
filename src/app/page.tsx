@@ -1,10 +1,7 @@
 import Link from 'next/link';
-import { STATUS_MEMOTONG_KAS } from '@/lib/proyek';
 import { Suspense } from 'react';
 import { prisma } from '@/lib/db';
-import { getCashBalance, getHistoryWindow, getMonthlyActuals, getProfitLoss, getUnitPerformance } from '@/lib/queries';
-import { buildForecast, skalaRencana, toProjectPlan } from '@/lib/forecast';
-import { bacaPembagian, porsiProyek } from '@/lib/proyek-bersama';
+import { getCashBalance, getMonthlyActuals, getProfitLoss, getUnitPerformance } from '@/lib/queries';
 import { addMonths, currentPeriod } from '@/lib/period';
 import { formatPeriod, formatRupiah, formatPercent } from '@/lib/format';
 import { UNIT_TYPE_LABEL } from '@/lib/accounting';
@@ -43,7 +40,7 @@ export default async function DashboardPage({
         />
         <EmptyState
           title="Belum ada transaksi"
-          description="Mulai dengan mencatat pemasukan atau pengeluaran pertama. Setelah beberapa bulan data terkumpul, menu Peramalan akan bisa memproyeksikan arus kas."
+          description="Mulai dengan mencatat pemasukan atau pengeluaran pertama. Setelah data terkumpul, Dashboard dan laporan akan menampilkan arus kasnya."
           actionHref="/transaksi"
           actionLabel="Catat transaksi pertama"
         />
@@ -108,7 +105,7 @@ export default async function DashboardPage({
         />
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <StatCard
           label={`Pendapatan ${formatPeriod(thisMonth)}`}
           value={formatRupiah(current.totalRevenue)}
@@ -127,12 +124,11 @@ export default async function DashboardPage({
           tone={current.netProfit < 0 ? 'negative' : 'positive'}
           hint="Bulan berjalan (belum tentu lengkap)"
         />
-        <ForecastTeaser unitIds={unitIds} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-5">
         <Card className="card-pad min-w-0 lg:col-span-3">
-          <SectionTitle hint="Angka bulanan dari jurnal yang sudah diinput — inilah dasar perhitungan peramalan.">
+          <SectionTitle hint="Angka bulanan dari jurnal yang sudah diinput.">
             Pemasukan vs pengeluaran
           </SectionTitle>
           <CashflowBarChart data={chartData} />
@@ -211,73 +207,5 @@ export default async function DashboardPage({
         </div>
       </Card>
     </>
-  );
-}
-
-/** Ringkasan singkat hasil peramalan, ditampilkan di dashboard sebagai peringatan dini. */
-async function ForecastTeaser({ unitIds }: { unitIds: string[] | null }) {
-  const window = await getHistoryWindow(unitIds);
-  if (!window) {
-    return <StatCard label="Peramalan kas" value="—" hint="Butuh data transaksi" />;
-  }
-
-  const start = currentPeriod();
-  const [history, projects, openingCash, kodeDilihat] = await Promise.all([
-    getMonthlyActuals(window.from, window.to, unitIds),
-    // Semua cabang: proyek yang ditanggung bersama ikut dihitung sebesar
-    // bagian cabang yang sedang dilihat.
-    prisma.project.findMany({
-      where: { status: { in: [...STATUS_MEMOTONG_KAS] } },
-      include: {
-        items: { include: { pembayaran: { select: { amount: true } }, addendum: { select: { status: true } } } },
-        unit: { select: { code: true } },
-      },
-    }),
-    getCashBalance(addMonths(start, -1), unitIds),
-    unitIds
-      ? prisma.businessUnit.findMany({ where: { id: { in: unitIds } }, select: { code: true } }).then((u) => u.map((x) => x.code))
-      : Promise.resolve(null),
-  ]);
-  const plans = projects.flatMap((p) => {
-    const porsi = porsiProyek({ unitCode: p.unit.code, pembagian: bacaPembagian(p.pembagian) }, kodeDilihat);
-    return porsi > 0 ? [skalaRencana(toProjectPlan(p), porsi)] : [];
-  });
-
-  const result = buildForecast(history, plans, {
-    startPeriod: start,
-    horizonMonths: 24,
-    method: 'WEIGHTED',
-    lookbackMonths: 12,
-    useSeasonality: true,
-    revenueGrowthPct: 0,
-    expenseGrowthPct: 0,
-    minCashBuffer: 0,
-    openingCash,
-  });
-
-  const runway = result.runwayMonths;
-
-  return (
-    <div className="card card-pad">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Peramalan kas 24 bulan</p>
-      {runway === null ? (
-        <>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-600">Aman</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Kas tidak diproyeksikan minus. Saldo akhir {formatRupiah(result.endingCash)}.
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-red-600">{runway} bulan</p>
-          <p className="mt-1 text-xs text-slate-500">
-            Kas diperkirakan minus pada {formatPeriod(result.firstNegative!)}.
-          </p>
-        </>
-      )}
-      <Link href="/peramalan" className="mt-2 inline-block text-xs font-medium text-brand-700 hover:underline">
-        Buka peramalan →
-      </Link>
-    </div>
   );
 }

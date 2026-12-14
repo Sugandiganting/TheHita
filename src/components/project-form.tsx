@@ -65,7 +65,7 @@ function IsianPembagian({ kode, awal }: { kode: string[]; awal: Pembagian | null
       <input type="hidden" name="pembagian" value={tulisPembagian(pembagian)} />
       <p className="text-xs text-slate-600">
         Biaya dibagi ke kelompok cabang di bawah ini, lalu rata ke cabang di dalam kelompoknya.
-        Dipakai peramalan per cabang. Rencana kas gabungan tetap menghitung proyeknya penuh.
+        Rencana kas gabungan tetap menghitung proyeknya penuh.
       </p>
       {baris.map((b, i) => (
         <div key={i} className="grid grid-cols-[1fr_5.5rem_auto] items-end gap-2">
@@ -110,8 +110,8 @@ function SubmitButton() {
 }
 
 /**
- * Formulir rencana proyek. Nilai yang diisi di sini langsung dipakai
- * mesin peramalan untuk menghitung dampaknya terhadap saldo kas.
+ * Formulir rencana proyek. Setelah Approved, item dan jadwalnya ikut
+ * dihitung di Rencana Kas.
  */
 export function ProjectForm({
   units,
@@ -267,7 +267,7 @@ export function ProjectForm({
       <fieldset className="rounded-lg border border-slate-200 p-4">
         <legend className="px-1 text-sm font-medium text-slate-700">Perkiraan hasil setelah proyek jadi</legend>
         <p className="mb-3 text-xs text-slate-500">
-          Opsional. Bila diisi, tambahan pendapatan dan biaya ini ikut dihitung di peramalan mulai bulan yang ditentukan.
+          Opsional. Dipakai untuk memperkirakan berapa bulan biaya proyek kembali.
         </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>

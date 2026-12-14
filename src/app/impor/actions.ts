@@ -205,7 +205,6 @@ export async function commitImport(payload: {
   revalidatePath('/');
   revalidatePath('/transaksi');
   revalidatePath('/laporan');
-  revalidatePath('/peramalan');
   revalidatePath('/kas');
 
   const unbalanced = plan.entries.length - usable.length;

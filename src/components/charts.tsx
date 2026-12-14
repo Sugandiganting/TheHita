@@ -1,8 +1,6 @@
 'use client';
 
 import {
-  Area,
-  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -80,102 +78,6 @@ export function CashflowBarChart({ data, height = 300 }: { data: CashflowPoint[]
         <Legend wrapperStyle={legendStyle} />
         <Bar dataKey="masuk" name="Pemasukan" fill={SERIES.in} radius={[4, 4, 0, 0]} maxBarSize={28} />
         <Bar dataKey="keluar" name="Pengeluaran" fill={SERIES.out} radius={[4, 4, 0, 0]} maxBarSize={28} />
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-export type BalancePoint = {
-  period: string;
-  saldo: number;
-  /** Bagian histori atau ramalan — dipakai untuk menandai batas proyeksi. */
-  forecast?: boolean;
-};
-
-/**
- * Proyeksi saldo kas. Garis batas aman dan garis nol ditampilkan eksplisit
- * agar titik "kas habis" langsung terbaca.
- */
-export function CashBalanceChart({
-  data,
-  buffer,
-  splitAt,
-  height = 320,
-}: {
-  data: BalancePoint[];
-  buffer?: number;
-  /** Periode terakhir data aktual; ditandai garis vertikal. */
-  splitAt?: string;
-  height?: number;
-}) {
-  const hasNegative = data.some((d) => d.saldo < 0);
-
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <AreaChart data={data} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
-        <defs>
-          <linearGradient id="saldoFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={SERIES.net} stopOpacity={0.28} />
-            <stop offset="100%" stopColor={SERIES.net} stopOpacity={0.02} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid stroke={SERIES.grid} vertical={false} />
-        <XAxis dataKey="period" tickFormatter={formatPeriodShort} {...AXIS_PROPS} />
-        <YAxis tickFormatter={formatRupiahShort} width={88} {...AXIS_PROPS} />
-        <Tooltip content={<TooltipBox />} />
-        <Legend wrapperStyle={legendStyle} />
-
-        {hasNegative && <ReferenceLine y={0} stroke={SERIES.danger} strokeWidth={1.5} />}
-        {buffer !== undefined && buffer > 0 && (
-          <ReferenceLine
-            y={buffer}
-            stroke={SERIES.out}
-            strokeDasharray="5 4"
-            strokeWidth={1.5}
-            label={{ value: 'Batas aman', position: 'insideTopRight', fill: SERIES.out, fontSize: 11 }}
-          />
-        )}
-        {splitAt && (
-          <ReferenceLine
-            x={splitAt}
-            stroke={SERIES.axis}
-            strokeDasharray="3 3"
-            label={{ value: 'Mulai ramalan', position: 'insideTopLeft', fill: SERIES.axis, fontSize: 11 }}
-          />
-        )}
-
-        <Area
-          type="monotone"
-          dataKey="saldo"
-          name="Saldo kas"
-          stroke={SERIES.net}
-          strokeWidth={2}
-          fill="url(#saldoFill)"
-          dot={false}
-          activeDot={{ r: 5, strokeWidth: 2, stroke: '#ffffff' }}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
-  );
-}
-
-export type NetPoint = { period: string; net: number };
-
-/** Arus kas bersih per bulan; batang merah menandai bulan defisit. */
-export function NetCashChart({ data, height = 260 }: { data: NetPoint[]; height?: number }) {
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 8, bottom: 0 }}>
-        <CartesianGrid stroke={SERIES.grid} vertical={false} />
-        <XAxis dataKey="period" tickFormatter={formatPeriodShort} {...AXIS_PROPS} />
-        <YAxis tickFormatter={formatRupiahShort} width={88} {...AXIS_PROPS} />
-        <Tooltip content={<TooltipBox />} cursor={{ fill: 'rgba(0,0,0,0.04)' }} />
-        <ReferenceLine y={0} stroke={SERIES.axis} />
-        <Bar dataKey="net" name="Arus kas bersih" radius={[4, 4, 0, 0]} maxBarSize={28}>
-          {data.map((d) => (
-            <Cell key={d.period} fill={d.net < 0 ? SERIES.danger : SERIES.net} />
-          ))}
-        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );

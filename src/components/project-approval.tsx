@@ -127,7 +127,7 @@ export function ProjectApproval({
         )}
         {(status === 'DRAFT' || status === 'PROPOSED' || status === 'FUNDING_REVIEW') && (
           <span className="mt-1 block text-xs text-slate-500">
-            Belum ikut memotong kas di Peramalan — baru dihitung setelah dananya disetujui (Approved).
+            Belum ikut memotong kas di Rencana Kas — baru dihitung setelah dananya disetujui (Approved).
           </span>
         )}
       </p>

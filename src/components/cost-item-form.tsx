@@ -201,7 +201,7 @@ export function UbahItemProyekDialog({
       varian="tautan"
       lebar="sm"
       judul={`Ubah item ${nilai.name}`}
-      keterangan="Perubahan selama proyek berjalan: jumlah, harga, jadwal, atau akunnya. Totalnya dihitung ulang, dan peramalan ikut berubah."
+      keterangan="Perubahan selama proyek berjalan: jumlah, harga, jadwal, atau akunnya. Totalnya dihitung ulang."
     >
       {(tutup) => <CostItemForm accounts={accounts} nilai={nilai} onTutup={tutup} />}
     </DialogTombol>

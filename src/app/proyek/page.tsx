@@ -50,7 +50,7 @@ export default async function ProyekPage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader
         title="Proyek & belanja modal"
-        description="Rencanakan proyek besar seperti penambahan kamar, lalu lihat dampaknya terhadap kas di menu Peramalan."
+        description="Rencanakan proyek besar seperti penambahan kamar. Item proyek yang sudah Approved ikut dihitung di Rencana Kas."
         action={bolehKelola || bolehImpor ? (
           <div className="flex flex-wrap gap-2">
             {bolehImpor && <Link href="/proyek/impor" className="btn-secondary">Impor dari Excel</Link>}
@@ -86,7 +86,7 @@ export default async function ProyekPage({ searchParams }: { searchParams: Promi
       ) : projects.length === 0 ? (
         <EmptyState
           title="Belum ada proyek"
-          description="Buat rencana proyek beserta jadwal pembayarannya. Peramalan akan menyuntikkan jadwal tersebut ke proyeksi arus kas, sehingga terlihat kapan kas menipis."
+          description="Buat rencana proyek beserta jadwal pembayarannya. Setelah Approved, jadwal itu ikut dihitung di Rencana Kas."
           actionHref="/proyek/baru"
           actionLabel="Buat proyek pertama"
         />

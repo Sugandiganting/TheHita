@@ -149,7 +149,6 @@ export async function createQuickEntry(_prev: ActionState, formData: FormData): 
   revalidatePath('/transaksi');
   revalidatePath('/');
   revalidatePath('/laporan');
-  revalidatePath('/peramalan');
 
   return ok(
     `${data.kind === 'INCOME' ? 'Pemasukan' : 'Pengeluaran'} sebesar Rp ${amount.toLocaleString('id-ID')} berhasil dicatat.`,
@@ -210,7 +209,6 @@ export async function createJournalEntry(_prev: ActionState, formData: FormData)
   revalidatePath('/transaksi');
   revalidatePath('/');
   revalidatePath('/laporan');
-  revalidatePath('/peramalan');
 
   return ok(`Jurnal tersimpan, ${lines.length} baris, total Rp ${balance.totalDebit.toLocaleString('id-ID')}.`);
 }
@@ -241,7 +239,6 @@ export async function deleteEntry(formData: FormData): Promise<void> {
   revalidatePath('/transaksi');
   revalidatePath('/');
   revalidatePath('/laporan');
-  revalidatePath('/peramalan');
 }
 
 /* ------------------------------------------------------------------ */
@@ -312,7 +309,7 @@ export async function saveAccount(_prev: ActionState, formData: FormData): Promi
 
   // Akun yang sudah punya transaksi tidak boleh berubah sifat dasarnya.
   // Mengubah jenis akun membalik tanda saldo pada seluruh laporan lama,
-  // dan mencabut tanda kas mengubah saldo kas serta hasil peramalan.
+  // dan mencabut tanda kas mengubah saldo kas.
   if (existing._count.lines > 0) {
     if (existing.type !== type) {
       return fail(
@@ -323,7 +320,7 @@ export async function saveAccount(_prev: ActionState, formData: FormData): Promi
     if (existing.isCash !== isCash) {
       return fail(
         `Akun ${existing.code} sudah dipakai di ${existing._count.lines} baris jurnal, tanda kas/bank tidak bisa diubah ` +
-          'karena akan mengubah saldo kas dan hasil peramalan.',
+          'karena akan mengubah saldo kas.',
       );
     }
     if (!existing.isHeader && isHeader) {
@@ -520,7 +517,6 @@ export async function saveProject(_prev: ActionState, formData: FormData): Promi
 
   revalidatePath('/proyek');
   revalidatePath(`/proyek/${project.id}`);
-  revalidatePath('/peramalan');
   return id
     ? ok(`Proyek "${name}" tersimpan.`)
     : { ...ok(`Proyek "${name}" dibuat sebagai Draft.`), id: project.id };
@@ -600,7 +596,6 @@ export async function ubahStatusProyek(_prev: ActionState, formData: FormData): 
 
   revalidatePath('/proyek');
   revalidatePath(`/proyek/${id}`);
-  revalidatePath('/peramalan');
   revalidatePath('/');
   return ok(`${proyek.name}: ${LABEL_STATUS_PROYEK[sekarang]} → ${LABEL_STATUS_PROYEK[aturan.ke]}.`);
 }
@@ -686,7 +681,6 @@ export async function updateCostItem(_prev: ActionState, formData: FormData): Pr
   await prisma.projectCostItem.update({ where: { id }, data: isian.data });
 
   revalidatePath(`/proyek/${ada.projectId}`);
-  revalidatePath('/peramalan');
   return ok(`Item "${isian.data.name}" diperbarui, total ${formatRupiahShort(isian.data.amount)}.`);
 }
 
@@ -773,7 +767,6 @@ async function realisasiDitolak(itemId: string): Promise<string | null> {
 function segarkanProyek(projectId: string) {
   revalidatePath('/proyek');
   revalidatePath(`/proyek/${projectId}`);
-  revalidatePath('/peramalan');
   revalidatePath('/');
 }
 
@@ -926,7 +919,6 @@ export async function deleteProject(formData: FormData): Promise<void> {
   if (!id) return;
   await prisma.project.deleteMany({ where: { id } });
   revalidatePath('/proyek');
-  revalidatePath('/peramalan');
   revalidatePath('/');
   // Dihapus dari halaman proyeknya sendiri, jadi halaman itu sudah tidak ada:
   // tetap di sana berarti 404. Kembali ke daftar proyek.
@@ -945,7 +937,6 @@ function revalidateCash(): void {
   revalidatePath('/transaksi');
   revalidatePath('/');
   revalidatePath('/laporan');
-  revalidatePath('/peramalan');
 }
 
 /**

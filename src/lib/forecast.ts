@@ -896,22 +896,3 @@ export function advisePurchase(
     sekaligus,
   };
 }
-
-/**
- * Bagian sebuah rencana proyek untuk cabang yang sedang dilihat: semua angka
- * dikalikan porsinya. Dipakai proyek yang ditanggung beberapa cabang bersama
- * (src/lib/proyek-bersama.ts); porsi 1 mengembalikan rencananya apa adanya.
- */
-export function skalaRencana(plan: ProjectPlan, porsi: number): ProjectPlan {
-  if (porsi === 1) return plan;
-  const kali = (n: number) => Math.round(n * porsi * 100) / 100;
-  return {
-    ...plan,
-    costs: plan.costs.map((c) => ({ ...c, amount: kali(c.amount) })),
-    funding: plan.funding ? { ...plan.funding, amount: kali(plan.funding.amount) } : null,
-    loan: plan.loan ? { ...plan.loan, monthlyPayment: kali(plan.loan.monthlyPayment) } : null,
-    uplift: plan.uplift
-      ? { ...plan.uplift, revenue: kali(plan.uplift.revenue), expense: kali(plan.uplift.expense) }
-      : null,
-  };
-}
