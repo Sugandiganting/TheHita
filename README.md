@@ -255,9 +255,22 @@ keseimbangannya.
 ## Isi menu
 
 ### Dashboard
-Ringkasan saldo kas, pendapatan, beban, dan laba bersih. Bisa difilter per cabang atau
-ditampilkan konsolidasi seluruh grup. Termasuk perbandingan laba antar cabang dan
-peringatan dini bila kas diproyeksikan habis.
+Keadaan bulan berjalan dalam satu layar, diambil dari Rencana Kas dan data proyek
+(perhitungannya di `src/lib/dashboard.ts`):
+
+- **Uang masuk, sudah dipakai, sisa, dan saldo kas sekarang** menurut laporan posisi kas
+  terakhir. Yang dipakai diukur dari pergerakan saldo: saldo akhir bulan lalu + uang masuk −
+  saldo sekarang, jadi perlu posisi kas akhir bulan lalu. Laporan yang lebih tua dari 7 hari
+  diberi tanda supaya diperbarui.
+- **Proyeksi condong ke mana**: bila laju uang masuk sampai laporan terakhir bertahan, bulan
+  ini jatuh ke skenario pesimis, normal, atau optimis, digambar pada satu garis.
+- **Laju uang masuk per tanggal tercatat**: grafik kumulatif terhadap tiga garis skenario,
+  rata-rata per hari dibanding biasanya, dan tabel per laporan (tambahan sejak laporan
+  sebelumnya, per hari, selisih terhadap normal, condong ke mana).
+- **Proyek sedang berjalan** (In Progress) dengan progres pembayarannya, dan **akan berjalan**
+  (Approved yang belum mulai, paling dekat lebih dulu).
+- **Proyek ditolak** beserta alasan penolakan terakhirnya, termasuk pengajuan tambahan yang
+  ditolak.
 
 ### Cash and Bank
 Tiga cara uang bergerak, masing-masing punya halamannya sendiri:

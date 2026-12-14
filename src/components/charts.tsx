@@ -4,9 +4,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
-  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -83,34 +81,3 @@ export function CashflowBarChart({ data, height = 300 }: { data: CashflowPoint[]
   );
 }
 
-export type UnitPoint = { name: string; laba: number };
-
-/** Perbandingan laba antar cabang. Satu seri — tidak perlu legenda. */
-export function UnitProfitChart({ data, height = 260 }: { data: UnitPoint[]; height?: number }) {
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-        <CartesianGrid stroke={SERIES.grid} horizontal={false} />
-        <XAxis type="number" tickFormatter={formatRupiahShort} {...AXIS_PROPS} />
-        <YAxis type="category" dataKey="name" width={130} {...AXIS_PROPS} />
-        <Tooltip
-          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
-          content={({ active, payload, label }) =>
-            active && payload?.length ? (
-              <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg">
-                <p className="font-semibold text-slate-900">{label}</p>
-                <p className="mt-0.5 tabular-nums text-slate-700">{formatRupiah(Number(payload[0].value ?? 0))}</p>
-              </div>
-            ) : null
-          }
-        />
-        <ReferenceLine x={0} stroke={SERIES.axis} />
-        <Bar dataKey="laba" name="Laba bersih" radius={[0, 4, 4, 0]} maxBarSize={26}>
-          {data.map((d) => (
-            <Cell key={d.name} fill={d.laba < 0 ? SERIES.danger : SERIES.in} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}

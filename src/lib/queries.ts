@@ -250,76 +250,6 @@ export async function getCashAccountBreakdown(asOf: Period, unitIds: UnitFilter 
   return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export type UnitPerformance = {
-  unitId: string;
-  code: string;
-  name: string;
-  type: string;
-  revenue: number;
-  /** Seluruh beban, termasuk porsi beban bersama. */
-  expense: number;
-  /**
-   * Porsi beban yang ditanggung bersama cabang lain — gaji staf yang bekerja di
-   * dua lokasi, listrik satu meteran, dan sejenisnya. Cabang tidak bisa
-   * mengendalikannya sendiri, jadi dipisahkan dari biayanya sendiri.
-   */
-  sharedExpense: number;
-  /** Laba setelah seluruh beban, termasuk porsi bersama. */
-  profit: number;
-  /** Laba sebelum porsi beban bersama — ini yang benar-benar dikendalikan cabang. */
-  profitBeforeShared: number;
-  marginPct: number;
-  cash: number;
-};
-
-/** Perbandingan kinerja antar cabang untuk satu rentang periode. */
-export async function getUnitPerformance(
-  from: Period,
-  to: Period,
-): Promise<UnitPerformance[]> {
-  const [units, lines] = await Promise.all([
-    prisma.businessUnit.findMany({ where: CABANG_SAJA, orderBy: { code: 'asc' } }),
-    linesInRange(from, to, null),
-  ]);
-
-  const stats = new Map<string, { revenue: number; expense: number; shared: number }>();
-  for (const line of lines) {
-    const cur = stats.get(line.unitId) ?? { revenue: 0, expense: 0, shared: 0 };
-    const t = line.account.type;
-    if (t === 'REVENUE') cur.revenue += line.credit - line.debit;
-    if (t === 'COGS' || t === 'EXPENSE') {
-      cur.expense += line.debit - line.credit;
-      if (line.sharedGroup) cur.shared += line.debit - line.credit;
-    }
-    stats.set(line.unitId, cur);
-  }
-
-  const cashRows = await prisma.journalLine.groupBy({
-    by: ['unitId'],
-    where: { account: { isCash: true }, entry: { date: { lt: periodEndExclusive(to) } } },
-    _sum: { debit: true, credit: true },
-  });
-  const cashMap = new Map(cashRows.map((r) => [r.unitId, (r._sum.debit ?? 0) - (r._sum.credit ?? 0)]));
-
-  return units.map((u) => {
-    const s = stats.get(u.id) ?? { revenue: 0, expense: 0, shared: 0 };
-    const profit = s.revenue - s.expense;
-    return {
-      unitId: u.id,
-      code: u.code,
-      name: u.name,
-      type: u.type,
-      revenue: s.revenue,
-      expense: s.expense,
-      sharedExpense: s.shared,
-      profit,
-      profitBeforeShared: s.revenue - (s.expense - s.shared),
-      marginPct: s.revenue > 0 ? (profit / s.revenue) * 100 : 0,
-      cash: u.openingCash + (cashMap.get(u.id) ?? 0),
-    };
-  });
-}
-
 /** Periode transaksi paling awal yang tercatat; dipakai menentukan jendela histori. */
 export async function getEarliestPeriod(unitIds: UnitFilter = null): Promise<Period | null> {
   const first = await prisma.journalEntry.findFirst({
@@ -328,18 +258,6 @@ export async function getEarliestPeriod(unitIds: UnitFilter = null): Promise<Per
     select: { date: true },
   });
   return first ? toPeriod(first.date) : null;
-}
-
-/**
- * Jendela histori yang tersedia untuk peramalan: dari transaksi pertama
- * sampai bulan lalu (bulan berjalan belum lengkap sehingga dikecualikan).
- */
-export async function getHistoryWindow(unitIds: UnitFilter = null): Promise<{ from: Period; to: Period } | null> {
-  const earliest = await getEarliestPeriod(unitIds);
-  if (!earliest) return null;
-  const to = addMonths(currentPeriod(), -1);
-  if (earliest > to) return { from: earliest, to: earliest };
-  return { from: earliest, to };
 }
 
 export type CashAccountBalance = {
@@ -1154,6 +1072,8 @@ export type RencanaKasDetail = {
    */
   konteksBeli: Record<Skenario, PurchaseContext> | null;
   checkpoint: { id: string; date: Date; cashOnHand: number; incomeToDate: number; notes: string | null }[];
+  /** Saldo pada laporan posisi kas terakhir bulan sebelumnya; null bila tidak ada. */
+  saldoAkhirBulanLalu: number | null;
   terakhir: { date: Date; cashOnHand: number; incomeToDate: number } | null;
   /**
    * Target margin dan tiga hal yang diturunkan darinya. null bila ketiga
@@ -2459,6 +2379,7 @@ export async function getRencanaKas(period: Period): Promise<RencanaKasDetail | 
     checkpoint: plan.checkpoints.map((c) => ({
       id: c.id, date: c.date, cashOnHand: c.cashOnHand, incomeToDate: c.incomeToDate, notes: c.notes,
     })),
+    saldoAkhirBulanLalu,
     terakhir: terakhir && { date: terakhir.date, cashOnHand: terakhir.cashOnHand, incomeToDate: terakhir.incomeToDate },
     margin,
     menurutJurnal: { saldoKas: round(saldoKas), masukBulanIni: round(bulanIni[0]?.cashIn ?? 0) },
