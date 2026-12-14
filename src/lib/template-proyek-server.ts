@@ -11,7 +11,7 @@ export const SYARAT_AKUN_PROYEK: Prisma.AccountWhereInput = {
 };
 
 /** Template impor proyek dengan cabang dan COA yang ada di sistem saat ini. */
-export async function templateProyek() {
+export async function templateProyek(lembar?: { nama: string; isi: ContohProyek }[]) {
   const [cabang, akun] = await Promise.all([
     prisma.businessUnit.findMany({ where: CABANG_SAJA, orderBy: { code: 'asc' }, select: { code: true, name: true } }),
     prisma.account.findMany({ where: SYARAT_AKUN_PROYEK, orderBy: { code: 'asc' }, select: { code: true, name: true } }),
@@ -42,5 +42,5 @@ export async function templateProyek() {
       { nama: 'Ongkos kirim', qty: 1, satuan: 'Kali', harga: 100_000, markup: 0, akun: akunKantor, catatan: 'Harga sudah pasti, tanpa mark up' },
     ],
   };
-  return buatTemplateProyek(data, contoh);
+  return buatTemplateProyek(data, contoh, lembar);
 }

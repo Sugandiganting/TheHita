@@ -90,9 +90,15 @@ export type DataTemplate = {
   akun: string[];
 };
 
+/** Isi satu sheet proyek. Isian null/kosong dibiarkan kosong untuk dilengkapi sendiri. */
 export type ContohProyek = {
-  nama: string; cabang: string; mulai: Date; selesai: Date | null; markup: number; catatan: string;
-  item: { nama: string; qty: number; satuan: string; harga: number; markup?: number; tanggal?: Date; akun: string; catatan?: string }[];
+  nama: string; cabang: string; mulai: Date | null; selesai: Date | null; markup: number | null; catatan: string;
+  item: {
+    nama: string; qty: number; satuan?: string | null;
+    /** Angka, atau rumus Excel tanpa "=" untuk harga yang dihitung dari baris lain. */
+    harga: number | { formula: string };
+    markup?: number; tanggal?: Date | null; akun: string; catatan?: string;
+  }[];
 };
 
 function lembarProyek(ws: Worksheet, d: DataTemplate, contoh?: ContohProyek) {
@@ -231,17 +237,17 @@ function lembarProyek(ws: Worksheet, d: DataTemplate, contoh?: ContohProyek) {
   };
 
   if (!contoh) return;
-  ws.getCell('B4').value = contoh.nama;
-  ws.getCell('B5').value = contoh.cabang;
+  ws.getCell('B4').value = contoh.nama || null;
+  ws.getCell('B5').value = contoh.cabang || null;
   ws.getCell('B6').value = contoh.mulai;
   ws.getCell('B7').value = contoh.selesai;
   ws.getCell('B8').value = contoh.markup;
-  ws.getCell('B9').value = contoh.catatan;
+  ws.getCell('B9').value = contoh.catatan || null;
   contoh.item.forEach((it, i) => {
     const r = a + i;
     ws.getCell(r, kolom('nama')).value = it.nama;
     ws.getCell(r, kolom('qty')).value = it.qty;
-    ws.getCell(r, kolom('satuan')).value = it.satuan;
+    if (it.satuan) ws.getCell(r, kolom('satuan')).value = it.satuan;
     ws.getCell(r, kolom('harga')).value = it.harga;
     if (it.markup !== undefined) ws.getCell(r, kolom('markup')).value = it.markup;
     if (it.tanggal) ws.getCell(r, kolom('tanggal')).value = it.tanggal;
@@ -273,8 +279,14 @@ const PETUNJUK = [
   ['Daftar — pilihan Cabang dan Akun COA, diambil dari sistem saat template diunduh. Tidak ikut diimpor.', false],
 ] as const;
 
-/** Template impor proyek, lengkap dengan dropdown cabang dan COA dari sistem. */
-export function buatTemplateProyek(d: DataTemplate, contoh?: ContohProyek): ExcelJS.Workbook {
+/**
+ * Template impor proyek, lengkap dengan dropdown cabang dan COA dari sistem.
+ * `lembar` mengganti sheet kosong "Proyek 1" dengan sheet-sheet yang sudah
+ * terisi — dipakai untuk memindahkan RAB proyek dari format lama.
+ */
+export function buatTemplateProyek(
+  d: DataTemplate, contoh?: ContohProyek, lembar?: { nama: string; isi: ContohProyek }[],
+): ExcelJS.Workbook {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'The Hita Finance';
 
@@ -295,8 +307,15 @@ export function buatTemplateProyek(d: DataTemplate, contoh?: ContohProyek): Exce
     const wc = wb.addWorksheet('Contoh', { properties: { tabColor: { argb: 'FF94A3B8' } } });
     lembarProyek(wc, d, contoh);
   }
-  const w1 = wb.addWorksheet('Proyek 1', { properties: { tabColor: { argb: WARNA.hijau } } });
-  lembarProyek(w1, d);
+  if (lembar?.length) {
+    for (const l of lembar) {
+      const w = wb.addWorksheet(l.nama.slice(0, 31), { properties: { tabColor: { argb: WARNA.hijau } } });
+      lembarProyek(w, d, l.isi);
+    }
+  } else {
+    const w1 = wb.addWorksheet('Proyek 1', { properties: { tabColor: { argb: WARNA.hijau } } });
+    lembarProyek(w1, d);
+  }
 
   const df = wb.addWorksheet('Daftar');
   df.getColumn(1).width = 30;
