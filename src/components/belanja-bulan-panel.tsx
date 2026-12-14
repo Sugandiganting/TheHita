@@ -10,6 +10,8 @@ import {
 import { CommitmentRow } from './rencana-kas-form';
 import { Badge, Card, SectionTitle } from './ui';
 import { PilihBanyak } from './pilih-banyak';
+import { NavigasiHalaman, usePerHalaman } from './navigasi-halaman';
+import { potongHalaman } from '@/lib/halaman';
 
 const NADA_SUMBER: Record<SumberBelanja, string> = {
   RAB: 'brand',
@@ -37,8 +39,15 @@ export function BelanjaBulanPanel({
   tanggalPosisi: Date | null;
 }) {
   const [f, setF] = useState<SaringanBelanja>(SARINGAN_KOSONG);
-  const ubah = (sebagian: Partial<SaringanBelanja>) => setF((lama) => ({ ...lama, ...sebagian }));
+  const [halaman, setHalaman] = useState(1);
+  const [perHalaman, setPerHalaman] = usePerHalaman('hita:belanja-bulan:per-halaman');
+  // Penyaring berubah = hasilnya lain, jadi kembali ke halaman pertama.
+  const ubah = (sebagian: Partial<SaringanBelanja>) => {
+    setF((lama) => ({ ...lama, ...sebagian }));
+    setHalaman(1);
+  };
   const tampil = saringBelanja(items, f);
+  const potong = potongHalaman(tampil, halaman, perHalaman);
   const rekapTampil = rekapBelanja(tampil);
   const disaring = JSON.stringify(f) !== JSON.stringify(SARINGAN_KOSONG);
   const daftarJenis = jenisTersedia(items);
@@ -104,9 +113,9 @@ export function BelanjaBulanPanel({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 sm:col-span-2 lg:col-span-3">
-            <span>Menampilkan <strong>{tampil.length}</strong> dari {items.length} item.</span>
+            <span>Cocok <strong>{tampil.length}</strong> dari {items.length} item.</span>
             {disaring && (
-              <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => setF(SARINGAN_KOSONG)}>
+              <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => { setF(SARINGAN_KOSONG); setHalaman(1); }}>
                 Hapus penyaring
               </button>
             )}
@@ -125,6 +134,7 @@ export function BelanjaBulanPanel({
       ) : tampil.length === 0 ? (
         <p className="py-4 text-sm text-slate-500">Tidak ada item yang cocok dengan penyaring.</p>
       ) : (
+        <>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">
             <thead className="border-b border-slate-200">
@@ -137,7 +147,7 @@ export function BelanjaBulanPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {tampil.map((i) => {
+              {potong.isi.map((i) => {
                 const keluar = keluarItem(i);
                 const hemat = i.status === 'SELESAI' && i.sumber !== 'KOMITMEN' ? i.anggaran - i.dibayar : null;
                 return (
@@ -195,7 +205,12 @@ export function BelanjaBulanPanel({
             </tbody>
             <tfoot className="border-t-2 border-slate-200 font-semibold">
               <tr>
-                <td className="td" colSpan={2}>{disaring ? 'Total yang ditampilkan' : 'Total'}</td>
+                <td className="td" colSpan={2}>
+                  {disaring ? 'Total hasil saringan' : 'Total'}
+                  {potong.jumlahHalaman > 1 && (
+                    <span className="block text-[11px] font-normal text-slate-500">semua halaman, bukan hanya yang tampil</span>
+                  )}
+                </td>
                 <td className="td num whitespace-nowrap">{formatRupiah(rekapTampil.anggaran)}</td>
                 <td className="td num whitespace-nowrap">{formatRupiah(rekapTampil.dibayar)}</td>
                 <td className="td num whitespace-nowrap">
@@ -208,6 +223,11 @@ export function BelanjaBulanPanel({
             </tfoot>
           </table>
         </div>
+        <NavigasiHalaman id="bb-per-halaman" halaman={potong.halaman} jumlahHalaman={potong.jumlahHalaman}
+            dari={potong.dari} sampai={potong.sampai} total={tampil.length} perHalaman={perHalaman}
+            onHalaman={setHalaman}
+            onPerHalaman={(n) => { setPerHalaman(n); setHalaman(1); }} />
+        </>
       )}
 
       <p className="mt-3 text-xs text-slate-500">
