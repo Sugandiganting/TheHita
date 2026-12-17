@@ -36,12 +36,22 @@ function labelUjung(s: Skenario, indeksAkhir: number, geser: number) {
   return Label;
 }
 
-/** Batas atas sumbu yang bulat, tidak jauh di atas nilai terbesar. */
-function atasBulat(n: number): number {
-  if (n <= 0) return 1;
-  const pangkat = 10 ** Math.floor(Math.log10(n));
-  const kali = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((k) => k * pangkat >= n) ?? 10;
-  return kali * pangkat;
+/**
+ * Garis bantu sumbu kiri tiap Rp 50 juta, supaya selisih antarskenario dan
+ * capaiannya terbaca. Bila nilainya sangat besar dan garisnya jadi lebih dari
+ * 24, jaraknya dilipatgandakan (100 jt, 200 jt, …) supaya tetap terbaca.
+ */
+const JARAK_SUMBU = 50_000_000;
+const MAKS_GARIS = 24;
+const PIKSEL_PER_GARIS = 28;
+
+function sumbuKiri(maks: number): { atas: number; ticks: number[] } {
+  let jarak = JARAK_SUMBU;
+  while (Math.ceil(maks / jarak) > MAKS_GARIS) jarak *= 2;
+  const atas = Math.max(jarak, Math.ceil(maks / jarak) * jarak);
+  const ticks: number[] = [];
+  for (let t = 0; t <= atas; t += jarak) ticks.push(t);
+  return { atas, ticks };
 }
 
 const JARAK_LABEL = 13; // piksel minimum antarlabel ujung
@@ -89,13 +99,18 @@ function Tip({ active, payload, label }: {
   );
 }
 
-export function LajuMasukChart({ data, height = 260 }: { data: TitikLaju[]; height?: number }) {
+export function LajuMasukChart({ data }: { data: TitikLaju[] }) {
   const akhir = data.length - 1;
   const ujung = data[akhir] ?? { PESIMIS: 0, NORMAL: 0, OPTIMIS: 0, hari: 0 };
-  const atas = atasBulat(Math.max(ujung.PESIMIS, ujung.NORMAL, ujung.OPTIMIS, ...data.map((d) => d.masuk ?? 0)));
-  // Tinggi area gambar: tinggi grafik dikurangi margin atas, sumbu X, dan legenda.
+  const { atas, ticks } = sumbuKiri(
+    Math.max(ujung.PESIMIS, ujung.NORMAL, ujung.OPTIMIS, ...data.map((d) => d.masuk ?? 0)),
+  );
+  // Tinggi grafik mengikuti banyaknya garis bantu; area gambarnya adalah
+  // tingginya dikurangi margin atas, sumbu X, dan legenda.
+  const tinggiPlot = Math.max(200, (ticks.length - 1) * PIKSEL_PER_GARIS);
+  const height = tinggiPlot + 8 + 30 + 32;
   const geser = geserLabel(
-    { PESIMIS: ujung.PESIMIS, NORMAL: ujung.NORMAL, OPTIMIS: ujung.OPTIMIS }, atas, height - 8 - 30 - 32,
+    { PESIMIS: ujung.PESIMIS, NORMAL: ujung.NORMAL, OPTIMIS: ujung.OPTIMIS }, atas, tinggiPlot,
   );
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -106,7 +121,7 @@ export function LajuMasukChart({ data, height = 260 }: { data: TitikLaju[]; heig
           ticks={[1, 5, 10, 15, 20, 25, akhir].filter((t, i, a) => t <= akhir && a.indexOf(t) === i)}
           {...AXIS}
         />
-        <YAxis tickFormatter={formatRupiahShort} width={80} domain={[0, atas]} {...AXIS} />
+        <YAxis tickFormatter={formatRupiahShort} width={80} domain={[0, atas]} ticks={ticks} interval={0} {...AXIS} />
         <Tooltip content={<Tip />} />
         <Legend
           wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
